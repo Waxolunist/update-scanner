@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from datetime import date
 from fnmatch import fnmatchcase
@@ -5,8 +6,9 @@ from fnmatch import fnmatchcase
 ACT_NOW = "act_now"
 SHOULD_UPDATE = "should_update"
 CAN_UPDATE = "can_update"
+WAITING_UPSTREAM = "waiting_upstream"
 PINNED = "pinned"
-STATUSES = (ACT_NOW, SHOULD_UPDATE, CAN_UPDATE, PINNED)
+STATUSES = (ACT_NOW, SHOULD_UPDATE, CAN_UPDATE, WAITING_UPSTREAM, PINNED)
 
 SEVERITY_RANK = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1, "UNKNOWN": 0, "": -1}
 SERIOUS = ("CRITICAL", "HIGH")
@@ -26,9 +28,23 @@ class Finding:
     vulnerabilities: tuple = ()
     note: str = ""
     pin_reason: str = ""
+    packages: int = 0
 
     def key(self):
         return (self.host, self.layer, self.target, self.component)
+
+
+@dataclass
+class PublicImage:
+    host: str
+    target: str
+    repo: str
+    tag: str
+    newer: str | None
+    major: bool
+    vulns: list
+    details: list = field(default_factory=list)
+    waiting_days: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -111,3 +127,58 @@ def apply_pins(findings, pins, today):
             finding = replace(finding, status=PINNED, pin_reason=f"{pin['reason']} (until {pin['until']})")
         result.append(finding)
     return result
+
+
+def summarize_image(image, waited_days):
+    open_details = [f for f in image.details if f.status != PINNED]
+    components = {f.component for f in open_details}
+    ids = tuple(sorted({i for f in open_details for i in f.vulnerabilities}))
+    if image.newer:
+        statuses = {f.status for f in open_details}
+        status = next((s for s in (ACT_NOW, SHOULD_UPDATE) if s in statuses), CAN_UPDATE)
+        return Finding(
+            host=image.host, layer="container", target=image.target, component=image.repo,
+            installed=image.tag, status=status, severity=top_severity(open_details), latest=image.newer,
+            vulnerabilities=ids, note="new major version" if image.major else "", packages=len(components),
+        )
+    if not open_details:
+        return None
+    image.details = [f if f.status == PINNED else replace(f, status=WAITING_UPSTREAM) for f in image.details]
+    fixes = fixed_severities(v for v in image.vulns if v.fixed and v.package in components)
+    for severity in set(fixes.values()):
+        image.waiting_days[severity] = max(waited_days.get(i, 0) for i, s in fixes.items() if s == severity)
+    return Finding(
+        host=image.host, layer="container", target=image.target, component=image.repo,
+        installed=image.tag, status=WAITING_UPSTREAM, severity=top_severity(open_details),
+        vulnerabilities=ids, note=waiting_note(fixes, max(image.waiting_days.values(), default=None)),
+        packages=len(components),
+    )
+
+
+def fix_wait_days(image, seen_before, seen_now, now):
+    days = {}
+    for v in image.vulns:
+        if v.fixed:
+            key = f"{image.repo} {v.id}"
+            first = seen_now.setdefault(key, seen_before.get(key, now))
+            days[v.id] = int((now - first) // 86400)
+    return days
+
+
+def fixed_severities(vulns):
+    worst = {}
+    for v in vulns:
+        if SEVERITY_RANK.get(v.severity, 0) > SEVERITY_RANK.get(worst.get(v.id, ""), -1):
+            worst[v.id] = v.severity
+    return worst
+
+
+def waiting_note(fixes, oldest_days):
+    counts = Counter(fixes.values())
+    parts = [f"{counts[s]} {s.lower()}" for s in sorted(counts, key=lambda s: -SEVERITY_RANK.get(s, 0))]
+    if not parts:
+        return "no newer tag; no fix released anywhere yet"
+    note = f"no newer tag; {', '.join(parts)} fixed upstream but not in a release"
+    if oldest_days is not None:
+        note += f"; oldest fix waiting {oldest_days} days"
+    return note

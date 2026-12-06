@@ -3,7 +3,7 @@ from datetime import date
 from pathlib import Path
 
 from . import classify, eol, feed as feeds, tags
-from .classify import CAN_UPDATE, SHOULD_UPDATE, Finding
+from .classify import CAN_UPDATE, PINNED, SHOULD_UPDATE, Finding, PublicImage
 
 LAYERS = ("os", "release", "container", "library")
 EOL_WARN_DAYS = 90
@@ -20,6 +20,7 @@ class HostResult:
     eol_days: dict = field(default_factory=dict)
     reboot_required: bool | None = None
     containers: int = 0
+    images: list = field(default_factory=list)
 
     def error(self, layer, message):
         self.errors.setdefault(layer, []).append(message)
@@ -131,34 +132,34 @@ class Scanner:
 
     def _image(self, result, container, sboms, minor):
         sbom = sboms.get(feeds.sbom_name(container.image))
-        newer = None
         if sbom:
             vulns = self.trivy.sbom(str(sbom))
-            actionable = True
-        else:
-            repo, tag = tags.split_ref(container.image)
-            digest = next((d for d in container.repo_digests if d.split("@", 1)[0] == repo), None)
-            if digest is None and container.repo_digests:
-                digest = container.repo_digests[0]
-            if digest is None:
-                raise RuntimeError("built locally and no SBOM found (release it with ./pi release)")
-            vulns = self.trivy.image(digest, container.platform)
-            newer = self._newer_tag(result, repo, tag)
-            actionable = newer is not None
-            if newer:
-                result.findings.append(Finding(
-                    host=result.host, layer="container", target=container.image, component=repo,
-                    installed=tag, latest=newer, status=CAN_UPDATE,
-                    note="new major version" if tags.is_major_jump(tag, newer) else "",
-                ))
+            result.findings += self._package_findings(result, container.image, vulns, minor, actionable=True)
+            return
+        repo, tag = tags.split_ref(container.image)
+        digest = next((d for d in container.repo_digests if d.split("@", 1)[0] == repo), None)
+        if digest is None and container.repo_digests:
+            digest = container.repo_digests[0]
+        if digest is None:
+            raise RuntimeError("built locally and no SBOM found (release it with ./pi release)")
+        vulns = self.trivy.image(digest, container.platform)
+        newer = self._newer_tag(result, repo, tag)
+        result.images.append(PublicImage(
+            host=result.host, target=container.image, repo=repo, tag=tag, newer=newer,
+            major=bool(newer) and tags.is_major_jump(tag, newer), vulns=vulns,
+            details=self._package_findings(result, container.image, vulns, minor, actionable=newer is not None),
+        ))
+
+    def _package_findings(self, result, target, vulns, minor, actionable):
+        findings = []
         for layer, library in (("container", False), ("library", True)):
             packages = classify.group_by_package(vulns, library=library)
             minor[layer] += classify.unfixed_minor_count(packages)
             for package in packages:
-                finding = classify.package_finding(
-                    result.host, layer, container.image, package, None, actionable=actionable)
+                finding = classify.package_finding(result.host, layer, target, package, None, actionable=actionable)
                 if finding:
-                    result.findings.append(finding)
+                    findings.append(finding)
+        return findings
 
     def _newer_tag(self, result, repo, tag):
         if tags.tag_pattern(tag) is None:
@@ -168,3 +169,14 @@ class Scanner:
         except Exception as e:
             result.error("container", f"tags of {repo}: {e}")
             return None
+
+
+def settle(result, pins, today, seen_before, seen_now, now):
+    result.findings = classify.apply_pins(result.findings, pins, today)
+    for image in result.images:
+        image.details = classify.apply_pins(image.details, pins, today)
+        waited = {} if image.newer else classify.fix_wait_days(image, seen_before, seen_now, now)
+        summary = classify.summarize_image(image, waited)
+        if summary:
+            result.findings += classify.apply_pins([summary], pins, today)
+        result.findings += [f for f in image.details if f.status == PINNED]

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import classify, report
 from .feed import Feed, ssh_command
-from .scan import Scanner
+from .scan import Scanner, settle
 from .tags import Registry
 from .trivy import Trivy
 
@@ -52,12 +52,15 @@ def run_scan(config):
         if os.environ.get(variable):
             Path(os.environ[variable]).mkdir(parents=True, exist_ok=True)
     scanner = Scanner(Trivy(config["cache_dir"]), Registry(), work)
+    fixes_file = work / "upstream_fixes.json"
+    fixes_before = json.loads(fixes_file.read_text()) if fixes_file.exists() else {}
+    fixes_now = {}
     started = time.time()
     results = []
     for host in config["hosts"]:
         log.info("scanning %s", host["name"])
         result = scanner.scan_host(host["name"], feed_for(host, config))
-        result.findings = classify.apply_pins(result.findings, config.get("pins", []), date.today())
+        settle(result, config.get("pins", []), date.today(), fixes_before, fixes_now, time.time())
         for layer, messages in result.errors.items():
             for message in messages:
                 log.warning("%s %s: %s", host["name"], layer, message)
@@ -69,6 +72,9 @@ def run_scan(config):
         for layer in result.scanned:
             state[(result.host, layer)] = finished
     write_atomic(state_file, json.dumps({"/".join(k): v for k, v in state.items()}))
+    if any("container" in r.errors for r in results):
+        fixes_now = fixes_before | fixes_now
+    write_atomic(fixes_file, json.dumps(fixes_now))
     write_atomic(work / "metrics.prom", report.metrics(results, state, finished, finished - started))
     write_atomic(work / "report.json", report.as_json(results, finished))
     write_atomic(work / "report.md", report.markdown(results, datetime.fromtimestamp(finished).strftime("%Y-%m-%d %H:%M")))

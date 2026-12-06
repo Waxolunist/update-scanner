@@ -3,9 +3,9 @@ import tarfile
 from datetime import date
 
 from update_scanner import report
-from update_scanner.classify import ACT_NOW, CAN_UPDATE, SHOULD_UPDATE
+from update_scanner.classify import ACT_NOW, CAN_UPDATE, PINNED, SHOULD_UPDATE, WAITING_UPSTREAM
 from update_scanner.feed import FeedError
-from update_scanner.scan import Scanner
+from update_scanner.scan import Scanner, settle
 from update_scanner.trivy import Vulnerability
 
 OS = "ID=debian\nVERSION_ID=\"12\"\nKERNEL=6.1.0-test\nREBOOT_REQUIRED=1\n"
@@ -54,7 +54,7 @@ class FakeTrivy:
 
     def image(self, ref, platform):
         self.calls.append(("image", ref, platform))
-        return [v("busybox", "CRITICAL", "1.37"), v("golang.org/x/net", "MEDIUM", "0.40", library=True)]
+        return [v("busybox", "CRITICAL", "1.37"), v("golang.org/x/net", "MEDIUM", "0.40", library=True, id="CVE-2")]
 
     def sbom(self, path):
         self.calls.append(("sbom", path))
@@ -70,10 +70,16 @@ def eol_fetch(product, release):
     return {"regular": "2026-07-11", "security": "2028-06-30"}
 
 
-def scan(tmp_path, answers):
+NOW = 1_796_000_000.0
+DAY = 86400
+
+
+def scan(tmp_path, answers, pins=(), seen_before=None, seen_now=None):
     trivy = FakeTrivy()
     scanner = Scanner(trivy, FakeRegistry(), tmp_path, eol_fetch=eol_fetch, today=lambda: date(2026, 12, 5))
-    return scanner.scan_host("Pi", FakeFeed(answers)), trivy
+    result = scanner.scan_host("Pi", FakeFeed(answers))
+    settle(result, list(pins), date(2026, 12, 5), seen_before or {}, {} if seen_now is None else seen_now, NOW)
+    return result, trivy
 
 
 def answers(**overrides):
@@ -92,6 +98,13 @@ def by_component(result):
     return {(f.layer, f.target, f.component): f for f in result.findings}
 
 
+def details(result):
+    return {(f.layer, f.target, f.component): f for i in result.images for f in i.details}
+
+
+NEWEST_PROXY = "/proxy\texample/proxy:v2.4.1\tsha256:a\t[example/proxy@sha256:2]\tlinux/arm64\n"
+
+
 def test_full_host_scan(tmp_path):
     result, trivy = scan(tmp_path, answers())
     found = by_component(result)
@@ -105,9 +118,11 @@ def test_full_host_scan(tmp_path):
     assert found[("release", "host", "debian")].note.startswith("regular support ended 2026-07-11")
     assert result.eol_days == {"regular": -147, "security": 573}
 
-    assert found[("container", "example/proxy:v2.4.0", "example/proxy")].latest == "v2.4.1"
-    assert found[("container", "example/proxy:v2.4.0", "busybox")].status == ACT_NOW
-    assert found[("library", "example/proxy:v2.4.0", "golang.org/x/net")].status == SHOULD_UPDATE
+    proxy = found[("container", "example/proxy:v2.4.0", "example/proxy")]
+    assert (proxy.status, proxy.latest, proxy.severity, proxy.packages) == (ACT_NOW, "v2.4.1", "CRITICAL", 2)
+    assert ("container", "example/proxy:v2.4.0", "busybox") not in found
+    assert details(result)[("container", "example/proxy:v2.4.0", "busybox")].status == ACT_NOW
+    assert details(result)[("library", "example/proxy:v2.4.0", "golang.org/x/net")].status == SHOULD_UPDATE
     assert found[("library", "local_app:abc1234", "example-lib")].status == ACT_NOW
     assert ("image", "example/proxy@sha256:111", "linux/arm64") in trivy.calls
 
@@ -116,9 +131,47 @@ def test_full_host_scan(tmp_path):
     assert (tmp_path / "hosts/Pi/rootfs/var/lib/dpkg/status").read_bytes() == b"Package: bash\n"
 
 
-def test_public_image_without_newer_tag_is_not_act_now(tmp_path):
-    result, _ = scan(tmp_path, answers(containers="/proxy\texample/proxy:v2.4.1\tsha256:a\t[example/proxy@sha256:2]\tlinux/arm64\n"))
-    assert by_component(result)[("container", "example/proxy:v2.4.1", "busybox")].status == SHOULD_UPDATE
+def test_public_image_on_its_newest_tag_is_one_waiting_finding(tmp_path):
+    result, _ = scan(tmp_path, answers(containers=NEWEST_PROXY))
+    images = [f for f in result.findings if f.layer in ("container", "library")]
+    assert len(images) == 1
+    proxy = images[0]
+    assert (proxy.component, proxy.installed, proxy.status, proxy.severity) == ("example/proxy", "v2.4.1", WAITING_UPSTREAM, "CRITICAL")
+    assert proxy.note == "no newer tag; 1 critical, 1 medium fixed upstream but not in a release; oldest fix waiting 0 days"
+    assert {f.status for f in result.images[0].details} == {WAITING_UPSTREAM}
+
+
+def test_waiting_days_count_from_the_first_scan_that_saw_the_fix(tmp_path):
+    seen_now = {}
+    result, _ = scan(tmp_path, answers(containers=NEWEST_PROXY),
+                     seen_before={"example/proxy CVE-1": NOW - 61 * DAY, "gone/image CVE-9": NOW - 99 * DAY}, seen_now=seen_now)
+    assert result.images[0].waiting_days == {"CRITICAL": 61, "MEDIUM": 0}
+    assert seen_now == {"example/proxy CVE-1": NOW - 61 * DAY, "example/proxy CVE-2": NOW}
+
+
+def test_image_with_a_newer_tag_does_not_count_waiting_days(tmp_path):
+    seen_now = {}
+    result, _ = scan(tmp_path, answers(), seen_now=seen_now)
+    assert seen_now == {}
+    assert all(not i.waiting_days for i in result.images)
+
+
+def test_pinned_package_of_a_public_image_stays_listed_and_leaves_the_summary(tmp_path):
+    pins = [{"target": "example/proxy:*", "component": "busybox", "until": "2027-03-31", "reason": "not reachable"}]
+    result, _ = scan(tmp_path, answers(), pins=pins)
+    found = by_component(result)
+    assert found[("container", "example/proxy:v2.4.0", "busybox")].status == PINNED
+    proxy = found[("container", "example/proxy:v2.4.0", "example/proxy")]
+    assert (proxy.status, proxy.severity, proxy.packages) == (SHOULD_UPDATE, "MEDIUM", 1)
+
+
+def test_public_image_on_its_newest_tag_without_findings_is_not_listed(tmp_path):
+    trivy_clean = FakeTrivy()
+    trivy_clean.image = lambda ref, platform: []
+    scanner = Scanner(trivy_clean, FakeRegistry(), tmp_path, eol_fetch=eol_fetch, today=lambda: date(2026, 12, 5))
+    result = scanner.scan_host("Pi", FakeFeed(answers(containers=NEWEST_PROXY)))
+    settle(result, [], date(2026, 12, 5), {}, {}, NOW)
+    assert [f for f in result.findings if f.layer == "container"] == []
 
 
 def test_unreachable_host_reports_errors_for_every_layer(tmp_path):
@@ -137,6 +190,16 @@ def test_metrics_and_markdown_render(tmp_path):
     assert 'update_os_eol_days{host="Pi",release="debian 12",support="security"} 573' in text
     assert 'update_reboot_required{host="Pi"} 1' in text
     assert 'update_scan_last_success_timestamp_seconds{host="Pi",layer="os"} 1000' in text
+    assert 'update_finding{host="Pi",layer="container",target="example/proxy:v2.4.0",component="example/proxy",installed="v2.4.0",fixed="",latest="v2.4.1",status="act_now",severity="CRITICAL",cves=""' in text
+    assert 'update_image_package_finding{host="Pi",layer="container",target="example/proxy:v2.4.0",component="busybox"' in text
     md = report.markdown([result], "2026-12-05 04:30")
-    assert md.index("## Act now") < md.index("## Should update") < md.index("## Can update")
+    assert md.index("## Act now") < md.index("## Should update") < md.index("## Can update") < md.index("## Packages in public images")
+    assert "| 2 in 2 packages |" in md
     assert "scan error (container)" in md
+
+
+def test_waiting_days_are_exported_per_image_and_severity(tmp_path):
+    result, _ = scan(tmp_path, answers(containers=NEWEST_PROXY), seen_before={"example/proxy CVE-1": NOW - 3 * DAY})
+    text = report.metrics([result], {}, 2000.0, 1.0)
+    assert 'update_upstream_fix_waiting_days{host="Pi",target="example/proxy:v2.4.1",severity="CRITICAL"} 3' in text
+    assert 'update_findings{host="Pi",layer="container",status="waiting_upstream"} 1' in text

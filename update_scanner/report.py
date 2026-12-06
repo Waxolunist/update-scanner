@@ -1,13 +1,14 @@
 import json
 from dataclasses import asdict
 
-from .classify import ACT_NOW, CAN_UPDATE, PINNED, SEVERITY_RANK, SHOULD_UPDATE, STATUSES
+from .classify import ACT_NOW, CAN_UPDATE, PINNED, SEVERITY_RANK, SHOULD_UPDATE, STATUSES, WAITING_UPSTREAM
 from .scan import LAYERS
 
 TITLES = {
     ACT_NOW: "Act now",
     SHOULD_UPDATE: "Should update",
     CAN_UPDATE: "Can update",
+    WAITING_UPSTREAM: "Waiting for upstream",
     PINNED: "Pinned",
 }
 MAX_LISTED_IDS = 5
@@ -23,6 +24,15 @@ def priority(finding):
 
 def labels(**values):
     return "{" + ",".join(f'{k}="{escape(v)}"' for k, v in values.items()) + "}"
+
+
+def finding_line(name, f):
+    return name + labels(
+        host=f.host, layer=f.layer, target=f.target, component=f.component,
+        installed=f.installed, fixed=f.fixed, latest=f.latest, status=f.status,
+        severity=f.severity, cves="" if f.packages else " ".join(f.vulnerabilities),
+        note=f.pin_reason or f.note, priority=priority(f),
+    ) + f" {len(f.vulnerabilities)}"
 
 
 def metrics(results, state, finished_at, duration):
@@ -42,12 +52,21 @@ def metrics(results, state, finished_at, duration):
     family("update_finding", "gauge", "One series per finding, the value is the number of vulnerabilities.")
     for result in results:
         for f in result.findings:
-            lines.append("update_finding" + labels(
-                host=f.host, layer=f.layer, target=f.target, component=f.component,
-                installed=f.installed, fixed=f.fixed, latest=f.latest, status=f.status,
-                severity=f.severity, cves=" ".join(f.vulnerabilities),
-                note=f.pin_reason or f.note, priority=priority(f),
-            ) + f" {len(f.vulnerabilities)}")
+            lines.append(finding_line("update_finding", f))
+
+    family("update_image_package_finding", "gauge",
+           "Packages with findings in public images, behind their update_finding of the image.")
+    for result in results:
+        for image in result.images:
+            for f in image.details:
+                lines.append(finding_line("update_image_package_finding", f))
+
+    family("update_upstream_fix_waiting_days", "gauge",
+           "Days the oldest fix of each severity has waited for a release of a public image on its newest tag.")
+    for result in results:
+        for image in result.images:
+            for severity, days in sorted(image.waiting_days.items()):
+                lines.append(f"update_upstream_fix_waiting_days{labels(host=image.host, target=image.target, severity=severity)} {days}")
 
     family("update_unfixed_minor_vulnerabilities", "gauge", "Low or unknown severity vulnerabilities without a fix.")
     for result in results:
@@ -95,6 +114,8 @@ def as_json(results, finished_at):
                 "reboot_required": r.reboot_required,
                 "errors": r.errors,
                 "findings": [asdict(f) for f in sorted(r.findings, key=sort_key)],
+                "image_packages": [asdict(f) for i in r.images for f in sorted(i.details, key=sort_key)],
+                "upstream_fix_waiting_days": {i.target: i.waiting_days for i in r.images if i.waiting_days},
             }
             for r in results
         ],
@@ -122,16 +143,25 @@ def markdown(results, finished_at_text):
                 lines.append(f"  - scan error ({layer}): {message}")
     for status in STATUSES:
         group = [f for f in findings if f.status == status]
-        if not group:
-            continue
-        lines += ["", f"## {TITLES[status]} ({len(group)})", "",
-                  "| Host | Layer | Target | Component | Installed | Fixed | Latest | Severity | CVEs | Note |",
-                  "|---|---|---|---|---|---|---|---|---|---|"]
-        for f in group:
+        if group:
+            lines += ["", f"## {TITLES[status]} ({len(group)})", ""] + table(group)
+    details = sorted((f for r in results for i in r.images for f in i.details), key=sort_key)
+    if details:
+        lines += ["", f"## Packages in public images ({len(details)})", ""] + table(details)
+    return "\n".join(lines) + "\n"
+
+
+def table(findings):
+    lines = ["| Host | Layer | Target | Component | Installed | Fixed | Latest | Severity | CVEs | Note |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    for f in findings:
+        if f.packages:
+            ids = f"{len(f.vulnerabilities)} in {f.packages} packages"
+        else:
             ids = ", ".join(f.vulnerabilities[:MAX_LISTED_IDS])
             if len(f.vulnerabilities) > MAX_LISTED_IDS:
                 ids += f" (+{len(f.vulnerabilities) - MAX_LISTED_IDS})"
-            lines.append("| " + " | ".join(cell(v) for v in (
-                f.host, f.layer, f.target, f.component, f.installed, f.fixed, f.latest,
-                f.severity, ids, f.pin_reason or f.note)) + " |")
-    return "\n".join(lines) + "\n"
+        lines.append("| " + " | ".join(cell(v) for v in (
+            f.host, f.layer, f.target, f.component, f.installed, f.fixed, f.latest,
+            f.severity, ids, f.pin_reason or f.note)) + " |")
+    return lines
