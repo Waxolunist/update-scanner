@@ -4,8 +4,11 @@ FROM regclient/regctl:v0.12.0 AS regctl
 
 FROM python:3.13.18-slim-trixie
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends openssh-client ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
+    && python -m pip uninstall -y pip \
+    && rm -rf /usr/local/lib/python3.13/ensurepip \
     && useradd --uid 10001 --create-home --home-dir /home/scanner scanner
 COPY --from=trivy /usr/local/bin/trivy /usr/local/bin/trivy
 COPY --from=regctl /regctl /usr/local/bin/regctl
