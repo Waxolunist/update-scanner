@@ -33,22 +33,20 @@ def version_key(pattern, tag):
     return tuple(int(n) for n in match.groups()) if match else None
 
 
-def newer_tag(current, tags):
+def newer_tags(current, tags):
     pattern = tag_pattern(current)
     if pattern is None:
-        return None
+        return None, None
     current_key = version_key(pattern, current)
-    best, best_key = None, current_key
-    for tag in tags:
-        key = version_key(pattern, tag)
-        if key is not None and key > best_key:
-            best, best_key = tag, key
-    return best
+    newer = [(key, tag) for tag in tags if (key := version_key(pattern, tag)) is not None and key > current_key]
+    in_line = max((n for n in newer if n[0][0] == current_key[0]), default=None)
+    newest = max(newer, default=None)
+    major = newest if newest and newest[0][0] != current_key[0] else None
+    return (in_line[1] if in_line else None), (major[1] if major else None)
 
 
-def is_major_jump(current, newer):
-    pattern = tag_pattern(current)
-    return version_key(pattern, current)[0] != version_key(pattern, newer)[0]
+def major_release(tag):
+    return str(version_key(tag_pattern(tag), tag)[0])
 
 
 class Registry:

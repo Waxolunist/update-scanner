@@ -3,10 +3,9 @@ from datetime import date
 from pathlib import Path
 
 from . import classify, eol, feed as feeds, tags
-from .classify import CAN_UPDATE, PINNED, SHOULD_UPDATE, Finding, PublicImage
+from .classify import CAN_UPDATE, PINNED, SHOULD_UPDATE, SUPPORT_WARN_DAYS, Finding, PublicImage
 
 LAYERS = ("os", "release", "container", "library")
-EOL_WARN_DAYS = 90
 
 
 @dataclass
@@ -27,12 +26,14 @@ class HostResult:
 
 
 class Scanner:
-    def __init__(self, trivy, registry, work_dir, eol_fetch=eol.fetch, today=date.today):
+    def __init__(self, trivy, registry, work_dir, eol_fetch=eol.fetch, today=date.today, support_products=None):
         self.trivy = trivy
         self.registry = registry
         self.work_dir = Path(work_dir)
         self.eol_fetch = eol_fetch
         self.today = today
+        self.support_products = support_products or {}
+        self.support_dates = {}
 
     def scan_host(self, name, feed):
         result = HostResult(name)
@@ -66,7 +67,7 @@ class Scanner:
         today = self.today()
         result.eol_days = {support: eol.days_until(day, today) for support, day in dates.items() if day}
         regular, security = result.eol_days.get("regular"), result.eol_days.get("security")
-        if security is not None and security < EOL_WARN_DAYS:
+        if security is not None and security < SUPPORT_WARN_DAYS:
             note = f"security support ends {dates['security']}"
         elif regular is not None and regular < 0:
             note = f"regular support ended {dates['regular']}, LTS security updates until {dates['security']}"
@@ -143,12 +144,12 @@ class Scanner:
         if digest is None:
             raise RuntimeError("built locally and no SBOM found (release it with ./pi release)")
         vulns = self.trivy.image(digest, container.platform)
-        newer = self._newer_tag(result, repo, tag)
-        result.images.append(PublicImage(
-            host=result.host, target=container.image, repo=repo, tag=tag, newer=newer,
-            major=bool(newer) and tags.is_major_jump(tag, newer), vulns=vulns,
-            details=self._package_findings(result, container.image, vulns, minor, actionable=newer is not None),
-        ))
+        newer, major = self._newer_tags(result, repo, tag)
+        image = PublicImage(host=result.host, target=container.image, repo=repo, tag=tag, newer=newer, major=major, vulns=vulns)
+        if major and not newer:
+            image.support = self._support(result, repo, tag)
+        image.details = self._package_findings(result, container.image, vulns, minor, actionable=image.newer is not None or image.line_ended)
+        result.images.append(image)
 
     def _package_findings(self, result, target, vulns, minor, actionable):
         findings = []
@@ -161,21 +162,36 @@ class Scanner:
                     findings.append(finding)
         return findings
 
-    def _newer_tag(self, result, repo, tag):
+    def _newer_tags(self, result, repo, tag):
         if tags.tag_pattern(tag) is None:
-            return None
+            return None, None
         try:
-            return tags.newer_tag(tag, self.registry.tags(repo))
+            return tags.newer_tags(tag, self.registry.tags(repo))
         except Exception as e:
             result.error("container", f"tags of {repo}: {e}")
+            return None, None
+
+    def _support(self, result, repo, tag):
+        product = self.support_products.get(repo)
+        if product is None:
             return None
+        release = tags.major_release(tag)
+        key = (product, release)
+        if key not in self.support_dates:
+            try:
+                self.support_dates[key] = self.eol_fetch(product, release)["security"]
+            except Exception as e:
+                result.error("container", f"end of life lookup for {product} {release}: {e}")
+                return None
+        end = self.support_dates[key]
+        return {"end": end, "days": eol.days_until(end, self.today())}
 
 
 def settle(result, pins, today, seen_before, seen_now, now):
     result.findings = classify.apply_pins(result.findings, pins, today)
     for image in result.images:
         image.details = classify.apply_pins(image.details, pins, today)
-        waited = {} if image.newer else classify.fix_wait_days(image, seen_before, seen_now, now)
+        waited = {} if image.update else classify.fix_wait_days(image, seen_before, seen_now, now)
         summary = classify.summarize_image(image, waited)
         if summary:
             result.findings += classify.apply_pins([summary], pins, today)

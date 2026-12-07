@@ -12,6 +12,7 @@ STATUSES = (ACT_NOW, SHOULD_UPDATE, CAN_UPDATE, WAITING_UPSTREAM, PINNED)
 
 SEVERITY_RANK = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1, "UNKNOWN": 0, "": -1}
 SERIOUS = ("CRITICAL", "HIGH")
+SUPPORT_WARN_DAYS = 90
 
 
 @dataclass(frozen=True)
@@ -41,10 +42,27 @@ class PublicImage:
     repo: str
     tag: str
     newer: str | None
-    major: bool
+    major: str | None
     vulns: list
+    support: dict | None = None
     details: list = field(default_factory=list)
     waiting_days: dict = field(default_factory=dict)
+
+    @property
+    def support_days(self):
+        return self.support["days"] if self.support else None
+
+    @property
+    def line_ended(self):
+        return self.support_days is not None and self.support_days < 0
+
+    @property
+    def line_ending(self):
+        return self.support_days is not None and self.support_days < SUPPORT_WARN_DAYS
+
+    @property
+    def update(self):
+        return self.newer or (self.major if self.line_ending else None)
 
 
 @dataclass
@@ -133,26 +151,44 @@ def summarize_image(image, waited_days):
     open_details = [f for f in image.details if f.status != PINNED]
     components = {f.component for f in open_details}
     ids = tuple(sorted({i for f in open_details for i in f.vulnerabilities}))
+    statuses = {f.status for f in open_details}
+    summary = dict(
+        host=image.host, layer="container", target=image.target, component=image.repo,
+        installed=image.tag, severity=top_severity(open_details), vulnerabilities=ids, packages=len(components),
+    )
     if image.newer:
-        statuses = {f.status for f in open_details}
         status = next((s for s in (ACT_NOW, SHOULD_UPDATE) if s in statuses), CAN_UPDATE)
-        return Finding(
-            host=image.host, layer="container", target=image.target, component=image.repo,
-            installed=image.tag, status=status, severity=top_severity(open_details), latest=image.newer,
-            vulnerabilities=ids, note="new major version" if image.major else "", packages=len(components),
-        )
+        return Finding(**summary, status=status, latest=image.newer)
+    if image.line_ending:
+        status = ACT_NOW if ACT_NOW in statuses else SHOULD_UPDATE
+        return Finding(**summary, status=status, latest=image.major, note=support_note(image))
     if not open_details:
+        if image.major:
+            return Finding(**summary, status=CAN_UPDATE, latest=image.major, note=support_note(image))
         return None
     image.details = [f if f.status == PINNED else replace(f, status=WAITING_UPSTREAM) for f in image.details]
     fixes = fixed_severities(v for v in image.vulns if v.fixed and v.package in components)
     for severity in set(fixes.values()):
         image.waiting_days[severity] = max(waited_days.get(i, 0) for i, s in fixes.items() if s == severity)
-    return Finding(
-        host=image.host, layer="container", target=image.target, component=image.repo,
-        installed=image.tag, status=WAITING_UPSTREAM, severity=top_severity(open_details),
-        vulnerabilities=ids, note=waiting_note(fixes, max(image.waiting_days.values(), default=None)),
-        packages=len(components),
-    )
+    note = waiting_note(fixes, max(image.waiting_days.values(), default=None))
+    if image.major:
+        note = f"{support_note(image)}; {note.removeprefix('no newer tag; ')}"
+    return Finding(**summary, status=WAITING_UPSTREAM, latest=image.major or "", note=note)
+
+
+def support_note(image):
+    end = image.support.get("end") if image.support else None
+    if image.line_ended:
+        support = f"support ended {end}"
+    elif image.line_ending:
+        support = f"support ends {end}"
+    elif end:
+        support = f"newest of its line, supported until {end}"
+    elif image.support:
+        support = "newest of its line, supported"
+    else:
+        support = "newest of its line, support unknown"
+    return f"{support}; new major version {image.major}"
 
 
 def fix_wait_days(image, seen_before, seen_now, now):

@@ -63,6 +63,8 @@ class FakeTrivy:
 
 class FakeRegistry:
     def tags(self, repo):
+        if repo == "example/runtime":
+            return ["22.1.0", "22.1.1", "26.0.0", "latest"]
         return ["v2.4.0", "v2.4.1", "latest"]
 
 
@@ -203,3 +205,71 @@ def test_waiting_days_are_exported_per_image_and_severity(tmp_path):
     text = report.metrics([result], {}, 2000.0, 1.0)
     assert 'update_upstream_fix_waiting_days{host="Pi",target="example/proxy:v2.4.1",severity="CRITICAL"} 3' in text
     assert 'update_findings{host="Pi",layer="container",status="waiting_upstream"} 1' in text
+
+
+RUNTIME = "/runtime\texample/runtime:22.1.1\tsha256:r\t[example/runtime@sha256:3]\tlinux/arm64\n"
+
+
+def scan_runtime(tmp_path, support_end=None, products=None, trivy=None):
+    def fetch(product, release):
+        if product == "runtime":
+            assert release == "22"
+            return {"regular": None, "security": support_end}
+        return eol_fetch(product, release)
+    scanner = Scanner(trivy or FakeTrivy(), FakeRegistry(), tmp_path, eol_fetch=fetch, today=lambda: date(2026, 12, 5),
+                      support_products={"example/runtime": "runtime"} if products is None else products)
+    result = scanner.scan_host("Pi", FakeFeed(answers(containers=RUNTIME)))
+    settle(result, [], date(2026, 12, 5), {}, {}, NOW)
+    return by_component(result)[("container", "example/runtime:22.1.1", "example/runtime")], result
+
+
+def test_newest_of_a_supported_line_waits_for_upstream_despite_a_new_major(tmp_path):
+    runtime, result = scan_runtime(tmp_path, support_end="2027-04-30")
+    assert (runtime.status, runtime.latest) == (WAITING_UPSTREAM, "26.0.0")
+    assert runtime.note == ("newest of its line, supported until 2027-04-30; new major version 26.0.0; "
+                            "1 critical, 1 medium fixed upstream but not in a release; oldest fix waiting 0 days")
+    assert result.images[0].waiting_days
+
+
+def test_newest_of_a_line_with_unknown_support_waits_for_upstream(tmp_path):
+    runtime, _ = scan_runtime(tmp_path, products={})
+    assert runtime.status == WAITING_UPSTREAM
+    assert runtime.note.startswith("newest of its line, support unknown; new major version 26.0.0; ")
+
+
+def test_line_ending_within_90_days_should_update_to_the_new_major(tmp_path):
+    runtime, result = scan_runtime(tmp_path, support_end="2027-02-01")
+    assert (runtime.status, runtime.latest, runtime.note) == (SHOULD_UPDATE, "26.0.0", "support ends 2027-02-01; new major version 26.0.0")
+    assert details(result)[("container", "example/runtime:22.1.1", "busybox")].status == SHOULD_UPDATE
+    assert not result.images[0].waiting_days
+
+
+def test_line_out_of_support_with_a_serious_fix_acts_now(tmp_path):
+    runtime, result = scan_runtime(tmp_path, support_end="2026-10-21")
+    assert (runtime.status, runtime.latest, runtime.note) == (ACT_NOW, "26.0.0", "support ended 2026-10-21; new major version 26.0.0")
+    assert details(result)[("container", "example/runtime:22.1.1", "busybox")].status == ACT_NOW
+
+
+def test_line_out_of_support_without_a_serious_fix_should_update(tmp_path):
+    trivy = FakeTrivy()
+    trivy.image = lambda ref, platform: [v("busybox", "LOW", "1.37")]
+    runtime, _ = scan_runtime(tmp_path, support_end="2026-10-21", trivy=trivy)
+    assert runtime.status == SHOULD_UPDATE
+
+
+def test_supported_line_without_findings_lists_the_new_major(tmp_path):
+    trivy = FakeTrivy()
+    trivy.image = lambda ref, platform: []
+    runtime, _ = scan_runtime(tmp_path, support_end="2027-04-30", trivy=trivy)
+    assert (runtime.status, runtime.latest) == (CAN_UPDATE, "26.0.0")
+
+
+def test_failed_support_lookup_is_a_scan_error_and_waits(tmp_path):
+    def fail(product, release):
+        raise OSError("timed out")
+    scanner = Scanner(FakeTrivy(), FakeRegistry(), tmp_path, eol_fetch=fail, today=lambda: date(2026, 12, 5),
+                      support_products={"example/runtime": "runtime"})
+    result = scanner.scan_host("Pi", FakeFeed(answers(os=OS, containers=RUNTIME)))
+    settle(result, [], date(2026, 12, 5), {}, {}, NOW)
+    assert "end of life lookup for runtime 22: timed out" in result.errors["container"]
+    assert by_component(result)[("container", "example/runtime:22.1.1", "example/runtime")].status == WAITING_UPSTREAM

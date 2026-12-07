@@ -55,20 +55,27 @@ def test_split_ref():
     assert tags.split_ref("tecnativa/docker-socket-proxy:lts@sha256:be1") == ("tecnativa/docker-socket-proxy", "lts")
 
 
-def test_newer_tag_keeps_the_tag_shape():
+def test_newer_tags_keep_the_tag_shape():
     available = ["v2.4.0", "v2.4.1", "v2.5.0-rc1", "v2.5.0", "latest", "2.6.0", "v3.0.0-beta"]
-    assert tags.newer_tag("v2.4.0", available) == "v2.5.0"
-    assert tags.newer_tag("v2.5.0", available) is None
-    assert tags.newer_tag("lts", available) is None
-    assert tags.newer_tag("4.1.0-ls10", ["4.1.0-ls11", "4.2.0-ls12", "4.2.0"]) == "4.2.0-ls12"
-    assert tags.newer_tag("v2.9.0", ["v2.10.0"]) == "v2.10.0"
+    assert tags.newer_tags("v2.4.0", available) == ("v2.5.0", None)
+    assert tags.newer_tags("v2.5.0", available) == (None, None)
+    assert tags.newer_tags("lts", available) == (None, None)
+    assert tags.newer_tags("4.1.0-ls10", ["4.1.0-ls11", "4.2.0-ls12", "4.2.0"]) == ("4.2.0-ls12", None)
+    assert tags.newer_tags("v2.9.0", ["v2.10.0"]) == ("v2.10.0", None)
 
 
-def test_newer_tag_keeps_the_width_of_date_tags():
-    assert tags.newer_tag("261029", ["20220121", "261007", "261112"]) == "261112"
-    assert tags.newer_tag("261029", ["20220121", "260919"]) is None
-    assert tags.is_major_jump("db1.2-ext3.4.5", "db2.0-ext3.5.0")
-    assert not tags.is_major_jump("v2.4.0", "v2.5.0")
+def test_newer_tags_keep_the_major_line_apart():
+    available = ["22.23.4-alpine", "22.23.5-alpine", "24.12.0-alpine", "26.14.0-alpine"]
+    assert tags.newer_tags("22.23.4-alpine", available) == ("22.23.5-alpine", "26.14.0-alpine")
+    assert tags.newer_tags("22.23.5-alpine", available) == (None, "26.14.0-alpine")
+    assert tags.newer_tags("pg16.16-ts2.32.1", ["pg16.16-ts2.32.2", "pg18.7-ts2.32.2"]) == ("pg16.16-ts2.32.2", "pg18.7-ts2.32.2")
+    assert tags.major_release("pg16.16-ts2.32.1") == "16"
+    assert tags.major_release("22.23.5-alpine") == "22"
+
+
+def test_newer_tags_keep_the_width_of_date_tags():
+    assert tags.newer_tags("261029", ["20220121", "261007", "261112"]) == (None, "261112")
+    assert tags.newer_tags("261029", ["20220121", "260919"]) == (None, None)
 
 
 def test_trivy_vulnerabilities_treat_unfixed_status_as_no_fix():

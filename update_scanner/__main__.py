@@ -51,7 +51,7 @@ def run_scan(config):
     for variable in ("HOME", "TMPDIR"):
         if os.environ.get(variable):
             Path(os.environ[variable]).mkdir(parents=True, exist_ok=True)
-    scanner = Scanner(Trivy(config["cache_dir"]), Registry(), work)
+    scanner = Scanner(Trivy(config["cache_dir"]), Registry(), work, support_products=config.get("support", {}))
     fixes_file = work / "upstream_fixes.json"
     fixes_before = json.loads(fixes_file.read_text()) if fixes_file.exists() else {}
     fixes_now = {}
