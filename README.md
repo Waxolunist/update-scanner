@@ -35,9 +35,92 @@ that the host provides; a running local image without an SBOM is a scan error.
 | `waiting_upstream` | A public image on the newest tag of its line whose fixes are in no release yet; nothing to do but wait |
 | `pinned` | Matches a pin whose `until` date has not passed |
 
-A new major version (`postgres` 18 → 19) is not counted as the update of an
-image whose line is still supported; `support` in the configuration maps an
-image repository to its endoflife.date product for that check.
+## New major versions and `support`
+
+A new major version is a migration, not a routine update: going from
+`node:22` to `node:26` or from `postgres:16` to `postgres:17` can break the
+application or need a data upgrade. So the scanner never treats a new major
+as the fix for an image's vulnerabilities while the image's own major line is
+still supported. It looks for updates in two steps:
+
+1. **A newer tag in the same line.** `node:22.23.4-alpine` with
+   `22.23.5-alpine` in the registry is an ordinary update: the finding names
+   `22.23.5-alpine`, with the status of the worst package it fixes.
+2. **Only on the newest tag of its line**, with a newer major in the registry,
+   does it ask whether the line is still supported. This is what `support` is
+   for.
+
+`support` maps an image repository to a product on
+[endoflife.date](https://endoflife.date):
+
+```json
+"support": {
+  "node": "nodejs",
+  "postgres": "postgresql",
+  "timescale/timescaledb-ha": "postgresql"
+}
+```
+
+The scanner takes the first number of the running tag as the release, asks
+`https://endoflife.date/api/v1/products/<product>/releases/<release>`, and uses
+the end of security support (`eolFrom`):
+
+| Running image | Repository → product | Release asked for | Answer (`eolFrom`) |
+|---|---|---|---|
+| `node:22.23.5-alpine` | `node` → `nodejs` | `nodejs` 22 | 2027-04-30 |
+| `postgres:16.11-alpine` | `postgres` → `postgresql` | `postgresql` 16 | 2028-11-09 |
+| `timescale/timescaledb-ha:pg16.16-ts2.32.2` | `timescale/timescaledb-ha` → `postgresql` | `postgresql` 16 | 2028-11-09 |
+
+The last row maps an image to a product other than itself: TimescaleDB's tags
+start with the PostgreSQL major, and the PostgreSQL line is what decides how
+long the image gets fixes.
+
+### What the answer does
+
+Take `node:22.23.5-alpine`, the newest Node 22 tag, with `node:26.1.0` in the
+registry and a fixed high vulnerability in OpenSSL that no Node 22 image
+contains yet:
+
+| Node 22's support end is … | Status | Note in the report |
+|---|---|---|
+| More than 90 days away (2027-04-30, seen in December 2026) | `waiting_upstream`: the next 22.x image will bring the fix; nothing to do but wait | `newest of its line, supported until 2027-04-30; new major version 26.1.0; 1 high fixed upstream but not in a release; oldest fix waiting 12 days` |
+| Within 90 days (seen in February 2027) | `should_update`: time to plan the migration to 26 | `support ends 2027-04-30; new major version 26.1.0` |
+| Passed (seen in May 2027) | `act_now`: no 22.x release will ever bring the fix | `support ended 2027-04-30; new major version 26.1.0` |
+
+After the support end, `act_now` needs a fixed critical or high
+vulnerability; with only medium or low ones it is `should_update`. On a
+supported line without any vulnerability, the new major is listed as
+`can_update`.
+
+### Without an entry
+
+A repository missing from `support` has unknown support. On the newest tag of
+its line it is `waiting_upstream` with the note `newest of its line, support
+unknown; new major version …`, whatever the date: the scanner cannot tell
+that the line has ended. Watch `update_upstream_fix_waiting_days` for those
+images (a fix that waits for months is a hint that the line is abandoned), or
+add the product.
+
+### Choosing a product
+
+- **The key is the repository exactly as the container references it**,
+  without the tag: `node`, `timescale/timescaledb-ha`,
+  `ghcr.io/example/app`. An image run as `docker.io/library/node:22` needs the
+  key `docker.io/library/node`.
+- **The product's releases must be named by the major number alone.**
+  endoflife.date names `nodejs` and `postgresql` releases `22` and `16`, which
+  matches the tag's first number. It names `redis` releases `7.4`, `mariadb`
+  `11.4` and `traefik` `3.6`: the scanner would ask for `redis` release `7`,
+  get a 404, and report a scan error. Leave such images out.
+- **Date tags don't work.** For `2026.12.0` the release would be `2026`.
+- Check a mapping before adding it:
+  `curl https://endoflife.date/api/v1/products/nodejs/releases/22`
+  must answer 200 with an `eolFrom` date. A product without an `eolFrom` date
+  counts as supported.
+
+A failed lookup (wrong product, network error) is a scan error for the host's
+`container` layer, and the image is treated as if it had no entry. Each
+product and release is asked once per scan.
 
 ## Host setup
 
@@ -111,7 +194,7 @@ A JSON file, `/config/config.json` by default (`--config` or
 | `key_file`, `known_hosts` | The SSH key and known hosts file (new host keys are accepted on first contact) |
 | `hosts` | `name` and `address`, optional `user` and `port`; or `command`, a list run with the feed word appended, instead of SSH |
 | `pins` | Shell patterns on any of `host`, `layer`, `target`, `component`, with `until` (date) and `reason` |
-| `support` | Image repository → endoflife.date product |
+| `support` | Image repository → endoflife.date product, see [New major versions and `support`](#new-major-versions-and-support) |
 
 ## Running
 
