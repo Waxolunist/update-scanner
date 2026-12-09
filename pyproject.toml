@@ -1,6 +1,6 @@
 [project]
 name = "update-scanner"
-version = "1.0.1"
+version = "1.0.2"
 description = "Daily update and vulnerability report for Debian hosts and their Docker containers"
 readme = "README.md"
 license = "MIT"
