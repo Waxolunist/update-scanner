@@ -3,6 +3,8 @@ name = "update-scanner"
 version = "1.0.0"
 description = "Daily update and vulnerability report for Debian hosts and their Docker containers"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = []
 

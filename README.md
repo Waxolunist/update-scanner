@@ -273,3 +273,7 @@ make push REGISTRY=registry.example.com
 
 `make image` rebuilds the final stage without the layer cache, so every
 image has the current Debian fixes even on an unchanged base tag.
+
+## License
+
+[MIT](LICENSE)
