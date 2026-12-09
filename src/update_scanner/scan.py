@@ -55,11 +55,17 @@ class Scanner:
         result.release = f"{product} {version}".strip()
         result.reboot_required = os_info.get("REBOOT_REQUIRED") == "1"
         if result.reboot_required:
-            result.findings.append(Finding(
-                host=result.host, layer="release", target="host", component="kernel",
-                installed=os_info.get("KERNEL", ""), status=SHOULD_UPDATE,
-                note="reboot required to run the installed updates",
-            ))
+            result.findings.append(
+                Finding(
+                    host=result.host,
+                    layer="release",
+                    target="host",
+                    component="kernel",
+                    installed=os_info.get("KERNEL", ""),
+                    status=SHOULD_UPDATE,
+                    note="reboot required to run the installed updates",
+                )
+            )
         try:
             dates = self.eol_fetch(product, version)
         except Exception as e:
@@ -75,10 +81,17 @@ class Scanner:
         else:
             note = ""
         if note:
-            result.findings.append(Finding(
-                host=result.host, layer="release", target="host", component=product,
-                installed=version, status=SHOULD_UPDATE, note=note,
-            ))
+            result.findings.append(
+                Finding(
+                    host=result.host,
+                    layer="release",
+                    target="host",
+                    component=product,
+                    installed=version,
+                    status=SHOULD_UPDATE,
+                    note=note,
+                )
+            )
         result.scanned.add("release")
 
     def _packages(self, result, feed, os_text):
@@ -99,15 +112,23 @@ class Scanner:
         for package in packages:
             seen.add(package.package)
             finding = classify.package_finding(
-                result.host, "os", "host", package, upgrades.get(package.package), actionable=True)
+                result.host, "os", "host", package, upgrades.get(package.package), actionable=True
+            )
             if finding:
                 result.findings.append(finding)
         for name, upgrade in sorted(upgrades.items()):
             if name not in seen:
-                result.findings.append(Finding(
-                    host=result.host, layer="os", target="host", component=name,
-                    installed=upgrade.installed, latest=upgrade.candidate, status=CAN_UPDATE,
-                ))
+                result.findings.append(
+                    Finding(
+                        host=result.host,
+                        layer="os",
+                        target="host",
+                        component=name,
+                        installed=upgrade.installed,
+                        latest=upgrade.candidate,
+                        status=CAN_UPDATE,
+                    )
+                )
         result.unfixed_minor["os"] = classify.unfixed_minor_count(packages)
         result.scanned.add("os")
 
@@ -146,10 +167,14 @@ class Scanner:
             raise RuntimeError("built locally and no SBOM found on the host")
         vulns = self.trivy.image(digest, container.platform)
         newer, major = self._newer_tags(result, repo, tag)
-        image = PublicImage(host=result.host, target=container.image, repo=repo, tag=tag, newer=newer, major=major, vulns=vulns)
+        image = PublicImage(
+            host=result.host, target=container.image, repo=repo, tag=tag, newer=newer, major=major, vulns=vulns
+        )
         if major and not newer:
             image.support = self._support(result, repo, tag)
-        image.details = self._package_findings(result, container.image, vulns, minor, actionable=image.newer is not None or image.line_ended)
+        image.details = self._package_findings(
+            result, container.image, vulns, minor, actionable=image.newer is not None or image.line_ended
+        )
         result.images.append(image)
 
     def _package_findings(self, result, target, vulns, minor, actionable):

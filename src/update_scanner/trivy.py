@@ -25,8 +25,18 @@ class Trivy:
 
     def _scan(self, args):
         command = [
-            "trivy", "--cache-dir", self.cache_dir, "--quiet",
-            *args[:1], "--scanners", "vuln", "--format", "json", "--timeout", "25m", *args[1:],
+            "trivy",
+            "--cache-dir",
+            self.cache_dir,
+            "--quiet",
+            *args[:1],
+            "--scanners",
+            "vuln",
+            "--format",
+            "json",
+            "--timeout",
+            "25m",
+            *args[1:],
         ]
         result = self.run(command, capture_output=True, timeout=self.timeout)
         if result.returncode != 0:
@@ -52,12 +62,14 @@ def vulnerabilities(report):
     for result in report.get("Results") or []:
         library = result.get("Class") == "lang-pkgs"
         for vuln in result.get("Vulnerabilities") or []:
-            found.append(Vulnerability(
-                id=vuln.get("VulnerabilityID", ""),
-                package=vuln.get("PkgName", ""),
-                installed=vuln.get("InstalledVersion", ""),
-                fixed=vuln.get("FixedVersion", "") if vuln.get("Status", "fixed") == "fixed" else "",
-                severity=vuln.get("Severity", "UNKNOWN").upper(),
-                library=library,
-            ))
+            found.append(
+                Vulnerability(
+                    id=vuln.get("VulnerabilityID", ""),
+                    package=vuln.get("PkgName", ""),
+                    installed=vuln.get("InstalledVersion", ""),
+                    fixed=vuln.get("FixedVersion", "") if vuln.get("Status", "fixed") == "fixed" else "",
+                    severity=vuln.get("Severity", "UNKNOWN").upper(),
+                    library=library,
+                )
+            )
     return found

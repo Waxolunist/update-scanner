@@ -77,7 +77,9 @@ def run_scan(config):
     write_atomic(fixes_file, json.dumps(fixes_now))
     write_atomic(work / "metrics.prom", report.metrics(results, state, finished, finished - started))
     write_atomic(work / "report.json", report.as_json(results, finished))
-    write_atomic(work / "report.md", report.markdown(results, datetime.fromtimestamp(finished).strftime("%Y-%m-%d %H:%M")))
+    write_atomic(
+        work / "report.md", report.markdown(results, datetime.fromtimestamp(finished).strftime("%Y-%m-%d %H:%M"))
+    )
     counts = {s: sum(1 for r in results for f in r.findings if f.status == s) for s in classify.STATUSES}
     log.info("scan finished in %.0fs: %s", finished - started, counts)
     return results

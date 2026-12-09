@@ -29,11 +29,15 @@ def test_unfixed_minor_is_not_a_finding():
 
 
 def test_package_finding_lists_relevant_ids_and_the_fix_of_the_worst():
-    package = classify.PackageVulns("openssl", "3.0.1", [
-        vuln("LOW", fixed="", id="CVE-3"),
-        vuln("HIGH", fixed="3.0.9", id="CVE-2"),
-        vuln("MEDIUM", fixed="3.0.5", id="CVE-1"),
-    ])
+    package = classify.PackageVulns(
+        "openssl",
+        "3.0.1",
+        [
+            vuln("LOW", fixed="", id="CVE-3"),
+            vuln("HIGH", fixed="3.0.9", id="CVE-2"),
+            vuln("MEDIUM", fixed="3.0.5", id="CVE-1"),
+        ],
+    )
     finding = classify.package_finding("Pi", "os", "host", package, None, actionable=True)
     assert finding.status == ACT_NOW
     assert finding.severity == "HIGH"
@@ -51,4 +55,9 @@ def test_pins_apply_until_their_review_date():
     pins = [{"target": "local-tool:*", "component": "example-lib", "until": "2027-01-31", "reason": "upstream pin"}]
     assert classify.apply_pins([finding], pins, date(2027, 1, 31))[0].status == PINNED
     assert classify.apply_pins([finding], pins, date(2027, 2, 1))[0].status == ACT_NOW
-    assert classify.apply_pins([finding], [{"host": "VPS", "until": "2099-01-01", "reason": "x"}], date(2027, 1, 1))[0].status == ACT_NOW
+    assert (
+        classify.apply_pins([finding], [{"host": "VPS", "until": "2099-01-01", "reason": "x"}], date(2027, 1, 1))[
+            0
+        ].status
+        == ACT_NOW
+    )

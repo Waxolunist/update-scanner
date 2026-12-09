@@ -8,7 +8,7 @@ from update_scanner.feed import FeedError
 from update_scanner.scan import Scanner, settle
 from update_scanner.trivy import Vulnerability
 
-OS = "ID=debian\nVERSION_ID=\"12\"\nKERNEL=6.1.0-test\nREBOOT_REQUIRED=1\n"
+OS = 'ID=debian\nVERSION_ID="12"\nKERNEL=6.1.0-test\nREBOOT_REQUIRED=1\n'
 CONTAINERS = (
     "/proxy\texample/proxy:v2.4.0\tsha256:a\t[example/proxy@sha256:111]\tlinux/arm64\n"
     "/app\tlocal_app:abc1234\tsha256:b\t[]\tlinux/arm64\n"
@@ -138,15 +138,27 @@ def test_public_image_on_its_newest_tag_is_one_waiting_finding(tmp_path):
     images = [f for f in result.findings if f.layer in ("container", "library")]
     assert len(images) == 1
     proxy = images[0]
-    assert (proxy.component, proxy.installed, proxy.status, proxy.severity) == ("example/proxy", "v2.4.1", WAITING_UPSTREAM, "CRITICAL")
-    assert proxy.note == "no newer tag; 1 critical, 1 medium fixed upstream but not in a release; oldest fix waiting 0 days"
+    assert (proxy.component, proxy.installed, proxy.status, proxy.severity) == (
+        "example/proxy",
+        "v2.4.1",
+        WAITING_UPSTREAM,
+        "CRITICAL",
+    )
+    assert (
+        proxy.note
+        == "no newer tag; 1 critical, 1 medium fixed upstream but not in a release; oldest fix waiting 0 days"
+    )
     assert {f.status for f in result.images[0].details} == {WAITING_UPSTREAM}
 
 
 def test_waiting_days_count_from_the_first_scan_that_saw_the_fix(tmp_path):
     seen_now = {}
-    result, _ = scan(tmp_path, answers(containers=NEWEST_PROXY),
-                     seen_before={"example/proxy CVE-1": NOW - 61 * DAY, "gone/image CVE-9": NOW - 99 * DAY}, seen_now=seen_now)
+    result, _ = scan(
+        tmp_path,
+        answers(containers=NEWEST_PROXY),
+        seen_before={"example/proxy CVE-1": NOW - 61 * DAY, "gone/image CVE-9": NOW - 99 * DAY},
+        seen_now=seen_now,
+    )
     assert result.images[0].waiting_days == {"CRITICAL": 61, "MEDIUM": 0}
     assert seen_now == {"example/proxy CVE-1": NOW - 61 * DAY, "example/proxy CVE-2": NOW}
 
@@ -187,15 +199,29 @@ def test_metrics_and_markdown_render(tmp_path):
     result, _ = scan(tmp_path, answers())
     text = report.metrics([result], {("Pi", "os"): 1000.0}, 2000.0, 12.3)
     assert 'update_findings{host="Pi",layer="os",status="act_now"} 1' in text
-    assert 'component="libexample3",installed="1.0",fixed="3.0.9",latest="",status="act_now",severity="HIGH",cves="CVE-1",note="",priority="11"} 1' in text
+    assert (
+        'component="libexample3",installed="1.0",fixed="3.0.9",latest="",status="act_now",severity="HIGH",cves="CVE-1",note="",priority="11"} 1'
+        in text
+    )
     assert 'update_scan_errors{host="Pi",layer="container"} 1' in text
     assert 'update_os_eol_days{host="Pi",release="debian 12",support="security"} 573' in text
     assert 'update_reboot_required{host="Pi"} 1' in text
     assert 'update_scan_last_success_timestamp_seconds{host="Pi",layer="os"} 1000' in text
-    assert 'update_finding{host="Pi",layer="container",target="example/proxy:v2.4.0",component="example/proxy",installed="v2.4.0",fixed="",latest="v2.4.1",status="act_now",severity="CRITICAL",cves=""' in text
-    assert 'update_image_package_finding{host="Pi",layer="container",target="example/proxy:v2.4.0",component="busybox"' in text
+    assert (
+        'update_finding{host="Pi",layer="container",target="example/proxy:v2.4.0",component="example/proxy",installed="v2.4.0",fixed="",latest="v2.4.1",status="act_now",severity="CRITICAL",cves=""'
+        in text
+    )
+    assert (
+        'update_image_package_finding{host="Pi",layer="container",target="example/proxy:v2.4.0",component="busybox"'
+        in text
+    )
     md = report.markdown([result], "2026-12-05 04:30")
-    assert md.index("## Act now") < md.index("## Should update") < md.index("## Can update") < md.index("## Packages in public images")
+    assert (
+        md.index("## Act now")
+        < md.index("## Should update")
+        < md.index("## Can update")
+        < md.index("## Packages in public images")
+    )
     assert "| 2 in 2 packages |" in md
     assert "scan error (container)" in md
 
@@ -216,8 +242,15 @@ def scan_runtime(tmp_path, support_end=None, products=None, trivy=None):
             assert release == "22"
             return {"regular": None, "security": support_end}
         return eol_fetch(product, release)
-    scanner = Scanner(trivy or FakeTrivy(), FakeRegistry(), tmp_path, eol_fetch=fetch, today=lambda: date(2026, 12, 5),
-                      support_products={"example/runtime": "runtime"} if products is None else products)
+
+    scanner = Scanner(
+        trivy or FakeTrivy(),
+        FakeRegistry(),
+        tmp_path,
+        eol_fetch=fetch,
+        today=lambda: date(2026, 12, 5),
+        support_products={"example/runtime": "runtime"} if products is None else products,
+    )
     result = scanner.scan_host("Pi", FakeFeed(answers(containers=RUNTIME)))
     settle(result, [], date(2026, 12, 5), {}, {}, NOW)
     return by_component(result)[("container", "example/runtime:22.1.1", "example/runtime")], result
@@ -226,8 +259,10 @@ def scan_runtime(tmp_path, support_end=None, products=None, trivy=None):
 def test_newest_of_a_supported_line_waits_for_upstream_despite_a_new_major(tmp_path):
     runtime, result = scan_runtime(tmp_path, support_end="2027-04-30")
     assert (runtime.status, runtime.latest) == (WAITING_UPSTREAM, "26.0.0")
-    assert runtime.note == ("newest of its line, supported until 2027-04-30; new major version 26.0.0; "
-                            "1 critical, 1 medium fixed upstream but not in a release; oldest fix waiting 0 days")
+    assert runtime.note == (
+        "newest of its line, supported until 2027-04-30; new major version 26.0.0; "
+        "1 critical, 1 medium fixed upstream but not in a release; oldest fix waiting 0 days"
+    )
     assert result.images[0].waiting_days
 
 
@@ -239,14 +274,22 @@ def test_newest_of_a_line_with_unknown_support_waits_for_upstream(tmp_path):
 
 def test_line_ending_within_90_days_should_update_to_the_new_major(tmp_path):
     runtime, result = scan_runtime(tmp_path, support_end="2027-02-01")
-    assert (runtime.status, runtime.latest, runtime.note) == (SHOULD_UPDATE, "26.0.0", "support ends 2027-02-01; new major version 26.0.0")
+    assert (runtime.status, runtime.latest, runtime.note) == (
+        SHOULD_UPDATE,
+        "26.0.0",
+        "support ends 2027-02-01; new major version 26.0.0",
+    )
     assert details(result)[("container", "example/runtime:22.1.1", "busybox")].status == SHOULD_UPDATE
     assert not result.images[0].waiting_days
 
 
 def test_line_out_of_support_with_a_serious_fix_acts_now(tmp_path):
     runtime, result = scan_runtime(tmp_path, support_end="2026-10-21")
-    assert (runtime.status, runtime.latest, runtime.note) == (ACT_NOW, "26.0.0", "support ended 2026-10-21; new major version 26.0.0")
+    assert (runtime.status, runtime.latest, runtime.note) == (
+        ACT_NOW,
+        "26.0.0",
+        "support ended 2026-10-21; new major version 26.0.0",
+    )
     assert details(result)[("container", "example/runtime:22.1.1", "busybox")].status == ACT_NOW
 
 
@@ -267,8 +310,15 @@ def test_supported_line_without_findings_lists_the_new_major(tmp_path):
 def test_failed_support_lookup_is_a_scan_error_and_waits(tmp_path):
     def fail(product, release):
         raise OSError("timed out")
-    scanner = Scanner(FakeTrivy(), FakeRegistry(), tmp_path, eol_fetch=fail, today=lambda: date(2026, 12, 5),
-                      support_products={"example/runtime": "runtime"})
+
+    scanner = Scanner(
+        FakeTrivy(),
+        FakeRegistry(),
+        tmp_path,
+        eol_fetch=fail,
+        today=lambda: date(2026, 12, 5),
+        support_products={"example/runtime": "runtime"},
+    )
     result = scanner.scan_host("Pi", FakeFeed(answers(os=OS, containers=RUNTIME)))
     settle(result, [], date(2026, 12, 5), {}, {}, NOW)
     assert "end of life lookup for runtime 22: timed out" in result.errors["container"]

@@ -5,11 +5,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SSH_OPTIONS = (
-    "-o", "BatchMode=yes",
-    "-o", "IdentitiesOnly=yes",
-    "-o", "StrictHostKeyChecking=accept-new",
-    "-o", "ConnectTimeout=20",
-    "-o", "ServerAliveInterval=15",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "IdentitiesOnly=yes",
+    "-o",
+    "StrictHostKeyChecking=accept-new",
+    "-o",
+    "ConnectTimeout=20",
+    "-o",
+    "ServerAliveInterval=15",
 )
 
 
@@ -35,10 +40,14 @@ class Upgrade:
 
 def ssh_command(host, key_file, known_hosts):
     return [
-        "ssh", *SSH_OPTIONS,
-        "-o", f"UserKnownHostsFile={known_hosts}",
-        "-i", key_file,
-        "-p", str(host.get("port", 22)),
+        "ssh",
+        *SSH_OPTIONS,
+        "-o",
+        f"UserKnownHostsFile={known_hosts}",
+        "-i",
+        key_file,
+        "-p",
+        str(host.get("port", 22)),
         f"{host.get('user', 'scanner')}@{host['address']}",
     ]
 
@@ -90,13 +99,15 @@ def parse_containers(text):
         if len(fields) != 5:
             continue
         name, image, image_id, digests, platform = (f.strip() for f in fields)
-        containers.append(Container(
-            name=name.lstrip("/"),
-            image=image,
-            image_id=image_id,
-            repo_digests=tuple(d for d in digests.strip("[]").replace(",", " ").split() if d),
-            platform=platform,
-        ))
+        containers.append(
+            Container(
+                name=name.lstrip("/"),
+                image=image,
+                image_id=image_id,
+                repo_digests=tuple(d for d in digests.strip("[]").replace(",", " ").split() if d),
+                platform=platform,
+            )
+        )
     return containers
 
 

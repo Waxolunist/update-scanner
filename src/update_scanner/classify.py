@@ -123,10 +123,7 @@ def package_finding(host, layer, target, package, upgrade, actionable):
 
 
 def unfixed_minor_count(packages):
-    return sum(
-        1 for p in packages for v in p.vulns
-        if not v.fixed and v.severity not in SERIOUS + ("MEDIUM",)
-    )
+    return sum(1 for p in packages for v in p.vulns if not v.fixed and v.severity not in SERIOUS + ("MEDIUM",))
 
 
 def pin_matches(pin, finding):
@@ -153,8 +150,14 @@ def summarize_image(image, waited_days):
     ids = tuple(sorted({i for f in open_details for i in f.vulnerabilities}))
     statuses = {f.status for f in open_details}
     summary = {
-        "host": image.host, "layer": "container", "target": image.target, "component": image.repo,
-        "installed": image.tag, "severity": top_severity(open_details), "vulnerabilities": ids, "packages": len(components),
+        "host": image.host,
+        "layer": "container",
+        "target": image.target,
+        "component": image.repo,
+        "installed": image.tag,
+        "severity": top_severity(open_details),
+        "vulnerabilities": ids,
+        "packages": len(components),
     }
     if image.newer:
         status = next((s for s in (ACT_NOW, SHOULD_UPDATE) if s in statuses), CAN_UPDATE)

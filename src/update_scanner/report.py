@@ -27,12 +27,24 @@ def labels(**values):
 
 
 def finding_line(name, f):
-    return name + labels(
-        host=f.host, layer=f.layer, target=f.target, component=f.component,
-        installed=f.installed, fixed=f.fixed, latest=f.latest, status=f.status,
-        severity=f.severity, cves="" if f.packages else " ".join(f.vulnerabilities),
-        note=f.pin_reason or f.note, priority=priority(f),
-    ) + f" {len(f.vulnerabilities)}"
+    return (
+        name
+        + labels(
+            host=f.host,
+            layer=f.layer,
+            target=f.target,
+            component=f.component,
+            installed=f.installed,
+            fixed=f.fixed,
+            latest=f.latest,
+            status=f.status,
+            severity=f.severity,
+            cves="" if f.packages else " ".join(f.vulnerabilities),
+            note=f.pin_reason or f.note,
+            priority=priority(f),
+        )
+        + f" {len(f.vulnerabilities)}"
+    )
 
 
 def metrics(results, state, finished_at, duration):
@@ -54,19 +66,27 @@ def metrics(results, state, finished_at, duration):
         for f in result.findings:
             lines.append(finding_line("update_finding", f))
 
-    family("update_image_package_finding", "gauge",
-           "Packages with findings in public images, behind their update_finding of the image.")
+    family(
+        "update_image_package_finding",
+        "gauge",
+        "Packages with findings in public images, behind their update_finding of the image.",
+    )
     for result in results:
         for image in result.images:
             for f in image.details:
                 lines.append(finding_line("update_image_package_finding", f))
 
-    family("update_upstream_fix_waiting_days", "gauge",
-           "Days the oldest fix of each severity has waited for a release of a public image on its newest tag.")
+    family(
+        "update_upstream_fix_waiting_days",
+        "gauge",
+        "Days the oldest fix of each severity has waited for a release of a public image on its newest tag.",
+    )
     for result in results:
         for image in result.images:
             for severity, days in sorted(image.waiting_days.items()):
-                lines.append(f"update_upstream_fix_waiting_days{labels(host=image.host, target=image.target, severity=severity)} {days}")
+                lines.append(
+                    f"update_upstream_fix_waiting_days{labels(host=image.host, target=image.target, severity=severity)} {days}"
+                )
 
     family("update_unfixed_minor_vulnerabilities", "gauge", "Low or unknown severity vulnerabilities without a fix.")
     for result in results:
@@ -76,7 +96,9 @@ def metrics(results, state, finished_at, duration):
     family("update_os_eol_days", "gauge", "Days until the OS release loses regular or security support.")
     for result in results:
         for support, days in sorted(result.eol_days.items()):
-            lines.append(f"update_os_eol_days{labels(host=result.host, release=result.release, support=support)} {days}")
+            lines.append(
+                f"update_os_eol_days{labels(host=result.host, release=result.release, support=support)} {days}"
+            )
 
     family("update_reboot_required", "gauge", "1 when the host needs a reboot for installed updates.")
     for result in results:
@@ -90,7 +112,9 @@ def metrics(results, state, finished_at, duration):
     family("update_scan_errors", "gauge", "Errors of the last scan per host and layer.")
     for result in results:
         for layer in LAYERS:
-            lines.append(f"update_scan_errors{labels(host=result.host, layer=layer)} {len(result.errors.get(layer, []))}")
+            lines.append(
+                f"update_scan_errors{labels(host=result.host, layer=layer)} {len(result.errors.get(layer, []))}"
+            )
 
     family("update_scan_last_success_timestamp_seconds", "gauge", "When each host and layer was last scanned.")
     for (host, layer), stamp in sorted(state.items()):
@@ -104,22 +128,25 @@ def metrics(results, state, finished_at, duration):
 
 
 def as_json(results, finished_at):
-    return json.dumps({
-        "finished_at": finished_at,
-        "hosts": [
-            {
-                "host": r.host,
-                "release": r.release,
-                "eol_days": r.eol_days,
-                "reboot_required": r.reboot_required,
-                "errors": r.errors,
-                "findings": [asdict(f) for f in sorted(r.findings, key=sort_key)],
-                "image_packages": [asdict(f) for i in r.images for f in sorted(i.details, key=sort_key)],
-                "upstream_fix_waiting_days": {i.target: i.waiting_days for i in r.images if i.waiting_days},
-            }
-            for r in results
-        ],
-    }, indent=2)
+    return json.dumps(
+        {
+            "finished_at": finished_at,
+            "hosts": [
+                {
+                    "host": r.host,
+                    "release": r.release,
+                    "eol_days": r.eol_days,
+                    "reboot_required": r.reboot_required,
+                    "errors": r.errors,
+                    "findings": [asdict(f) for f in sorted(r.findings, key=sort_key)],
+                    "image_packages": [asdict(f) for i in r.images for f in sorted(i.details, key=sort_key)],
+                    "upstream_fix_waiting_days": {i.target: i.waiting_days for i in r.images if i.waiting_days},
+                }
+                for r in results
+            ],
+        },
+        indent=2,
+    )
 
 
 def sort_key(finding):
@@ -135,9 +162,11 @@ def markdown(results, finished_at_text):
     lines = [f"# Update report, {finished_at_text}", ""]
     for r in results:
         eol_text = ", ".join(f"{k} support {v} days" for k, v in sorted(r.eol_days.items()))
-        lines.append(f"- **{r.host}**: {r.release or 'unknown'}"
-                     + (f" ({eol_text})" if eol_text else "")
-                     + (", reboot required" if r.reboot_required else ""))
+        lines.append(
+            f"- **{r.host}**: {r.release or 'unknown'}"
+            + (f" ({eol_text})" if eol_text else "")
+            + (", reboot required" if r.reboot_required else "")
+        )
         for layer, messages in sorted(r.errors.items()):
             for message in messages:
                 lines.append(f"  - scan error ({layer}): {message}")
@@ -152,8 +181,10 @@ def markdown(results, finished_at_text):
 
 
 def table(findings):
-    lines = ["| Host | Layer | Target | Component | Installed | Fixed | Latest | Severity | CVEs | Note |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [
+        "| Host | Layer | Target | Component | Installed | Fixed | Latest | Severity | CVEs | Note |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
     for f in findings:
         if f.packages:
             ids = f"{len(f.vulnerabilities)} in {f.packages} packages"
@@ -161,7 +192,23 @@ def table(findings):
             ids = ", ".join(f.vulnerabilities[:MAX_LISTED_IDS])
             if len(f.vulnerabilities) > MAX_LISTED_IDS:
                 ids += f" (+{len(f.vulnerabilities) - MAX_LISTED_IDS})"
-        lines.append("| " + " | ".join(cell(v) for v in (
-            f.host, f.layer, f.target, f.component, f.installed, f.fixed, f.latest,
-            f.severity, ids, f.pin_reason or f.note)) + " |")
+        lines.append(
+            "| "
+            + " | ".join(
+                cell(v)
+                for v in (
+                    f.host,
+                    f.layer,
+                    f.target,
+                    f.component,
+                    f.installed,
+                    f.fixed,
+                    f.latest,
+                    f.severity,
+                    ids,
+                    f.pin_reason or f.note,
+                )
+            )
+            + " |"
+        )
     return lines

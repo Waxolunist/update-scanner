@@ -20,7 +20,7 @@ def tag_pattern(tag):
         return None
     pieces, position = [], 0
     for match in NUMBER.finditer(tag):
-        pieces.append(re.escape(tag[position:match.start()]))
+        pieces.append(re.escape(tag[position : match.start()]))
         digits = len(match.group())
         pieces.append(rf"(\d{{{digits}}})" if digits >= DATE_DIGITS else r"(\d+)")
         position = match.end()

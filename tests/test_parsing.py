@@ -28,7 +28,9 @@ def test_parse_containers():
         "garbage line\n"
     )
     containers = feed.parse_containers(text)
-    assert containers[0] == feed.Container("proxy", "example/proxy:v2.4.0", "sha256:aaa", ("example/proxy@sha256:111",), "linux/arm64/v8")
+    assert containers[0] == feed.Container(
+        "proxy", "example/proxy:v2.4.0", "sha256:aaa", ("example/proxy@sha256:111",), "linux/arm64/v8"
+    )
     assert containers[1].repo_digests == ()
     assert len(containers) == 2
 
@@ -68,7 +70,10 @@ def test_newer_tags_keep_the_major_line_apart():
     available = ["22.23.4-alpine", "22.23.5-alpine", "24.12.0-alpine", "26.14.0-alpine"]
     assert tags.newer_tags("22.23.4-alpine", available) == ("22.23.5-alpine", "26.14.0-alpine")
     assert tags.newer_tags("22.23.5-alpine", available) == (None, "26.14.0-alpine")
-    assert tags.newer_tags("pg16.16-ts2.32.1", ["pg16.16-ts2.32.2", "pg18.7-ts2.32.2"]) == ("pg16.16-ts2.32.2", "pg18.7-ts2.32.2")
+    assert tags.newer_tags("pg16.16-ts2.32.1", ["pg16.16-ts2.32.2", "pg18.7-ts2.32.2"]) == (
+        "pg16.16-ts2.32.2",
+        "pg18.7-ts2.32.2",
+    )
     assert tags.major_release("pg16.16-ts2.32.1") == "16"
     assert tags.major_release("22.23.5-alpine") == "22"
 
@@ -79,16 +84,45 @@ def test_newer_tags_keep_the_width_of_date_tags():
 
 
 def test_trivy_vulnerabilities_treat_unfixed_status_as_no_fix():
-    report = {"Results": [
-        {"Class": "os-pkgs", "Vulnerabilities": [
-            {"VulnerabilityID": "CVE-1", "PkgName": "libc6", "InstalledVersion": "2.36", "FixedVersion": "2.36-9", "Status": "fixed", "Severity": "HIGH"},
-            {"VulnerabilityID": "CVE-2", "PkgName": "libc6", "InstalledVersion": "2.36", "FixedVersion": "", "Status": "will_not_fix", "Severity": "low"},
-        ]},
-        {"Class": "lang-pkgs", "Vulnerabilities": [
-            {"VulnerabilityID": "GHSA-1", "PkgName": "example-lib", "InstalledVersion": "44.0.0", "FixedVersion": "44.0.1", "Status": "fixed", "Severity": "MEDIUM"},
-        ]},
-        {"Class": "os-pkgs"},
-    ]}
+    report = {
+        "Results": [
+            {
+                "Class": "os-pkgs",
+                "Vulnerabilities": [
+                    {
+                        "VulnerabilityID": "CVE-1",
+                        "PkgName": "libc6",
+                        "InstalledVersion": "2.36",
+                        "FixedVersion": "2.36-9",
+                        "Status": "fixed",
+                        "Severity": "HIGH",
+                    },
+                    {
+                        "VulnerabilityID": "CVE-2",
+                        "PkgName": "libc6",
+                        "InstalledVersion": "2.36",
+                        "FixedVersion": "",
+                        "Status": "will_not_fix",
+                        "Severity": "low",
+                    },
+                ],
+            },
+            {
+                "Class": "lang-pkgs",
+                "Vulnerabilities": [
+                    {
+                        "VulnerabilityID": "GHSA-1",
+                        "PkgName": "example-lib",
+                        "InstalledVersion": "44.0.0",
+                        "FixedVersion": "44.0.1",
+                        "Status": "fixed",
+                        "Severity": "MEDIUM",
+                    },
+                ],
+            },
+            {"Class": "os-pkgs"},
+        ]
+    }
     found = trivy.vulnerabilities(report)
     assert [(v.id, v.fixed, v.severity, v.library) for v in found] == [
         ("CVE-1", "2.36-9", "HIGH", False),
