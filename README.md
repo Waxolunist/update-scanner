@@ -12,6 +12,38 @@ dates on [endoflife.date](https://endoflife.date), and sorts every finding by
 what to do about it. The result is served as Prometheus metrics, Markdown
 and JSON.
 
+![A Grafana dashboard built on the scanner's metrics](docs/grafana-dashboard.png)
+
+## Example output
+
+[examples/](examples/) holds the output of one real scan of two hosts, a
+Debian 13 server and a Raspberry Pi on Debian 12. It's shortened to a few
+findings per image and anonymized: host names, locally built images and the
+registry are replaced.
+
+| File | Served at | What it shows |
+|---|---|---|
+| [report.md](examples/report.md) | `/report.md` | The report to read: the hosts' releases and support, then one table per status, worst first |
+| [report.json](examples/report.json) | `/report.json` | The same per host, for scripts |
+| [metrics.prom](examples/metrics.prom) | `/metrics` | What Prometheus scrapes, see [Metrics](#metrics) |
+
+Things to look for in it:
+
+- **Should update** lists packages of the locally built images
+  (`example/collector`, `example/car-api`, the scanner itself) with a high
+  vulnerability. A rebuild brings Debian's fixes as soon as there are any.
+- **Waiting for upstream** has `node:22.23.5-alpine`, the newest Node 22 image:
+  its fixes are in no release yet, and Node 26 is a new major. Node 22 is
+  supported until 2027-04-30, so it waits (see
+  [New major versions](#new-major-versions-and-support)).
+- **Pinned** has `grafana/grafana:13.3.3`, whose newer tag 13.4.0 brings
+  nearly the same vulnerabilities, held back until a date.
+- The Pi's Debian 12 is past regular support (`-151 days`) but has LTS security
+  support for 569 more days: a `should_update` release finding.
+
+The screenshot above is the dashboard of the setup this was written for,
+showing these sample metrics.
+
 ## What it checks
 
 | Layer | What |
