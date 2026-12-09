@@ -267,12 +267,22 @@ readable by it. `python -m update_scanner --once` runs one scan and exits.
 ```sh
 make venv            # .venv with pytest and ruff
 make lint test
-make image           # update-scanner:<commit>, PLATFORM=linux/amd64 by default
+make image           # update-scanner:<version>, PLATFORM=linux/amd64 by default
 make push REGISTRY=registry.example.com
 ```
 
+On a commit tagged `v1.2.3` the image is `update-scanner:1.2.3`. Any other
+commit, or a working tree with uncommitted changes, gets the commit hash
+(`update-scanner:1a2b3c4`, `1a2b3c4-dirty`), and `make push` refuses dirty
+builds.
+
 `make image` rebuilds the final stage without the layer cache, so every
-image has the current Debian fixes even on an unchanged base tag.
+image has the current Debian fixes even on an unchanged base tag. A rebuild
+only for those fixes is a new patch release, so a version tag always names
+one image.
+
+To release: set `version` in `pyproject.toml`, commit, tag the commit
+`v<version>`, push both, then build and push the image from that tag.
 
 ## License
 

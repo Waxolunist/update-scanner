@@ -1,6 +1,8 @@
 PLATFORM ?= linux/amd64
 REGISTRY ?=
-TAG := $(shell git rev-parse --short HEAD)$(shell [ -z "$$(git status --porcelain --untracked-files=no)" ] || echo -dirty)
+COMMIT := $(shell git rev-parse --short HEAD)$(shell [ -z "$$(git status --porcelain --untracked-files=no)" ] || echo -dirty)
+VERSION := $(shell git describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null | sed 's/^v//')
+TAG := $(if $(and $(VERSION),$(filter-out %-dirty,$(COMMIT))),$(VERSION),$(COMMIT))
 NAME := update-scanner
 IMAGE := $(if $(REGISTRY),$(REGISTRY)/)$(NAME):$(TAG)
 
