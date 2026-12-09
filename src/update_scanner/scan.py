@@ -2,7 +2,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from . import classify, eol, feed as feeds, tags
+from . import classify, eol, tags
+from . import feed as feeds
 from .classify import CAN_UPDATE, PINNED, SHOULD_UPDATE, SUPPORT_WARN_DAYS, Finding, PublicImage
 
 LAYERS = ("os", "release", "container", "library")
@@ -142,7 +143,7 @@ class Scanner:
         if digest is None and container.repo_digests:
             digest = container.repo_digests[0]
         if digest is None:
-            raise RuntimeError("built locally and no SBOM found (release it with ./pi release)")
+            raise RuntimeError("built locally and no SBOM found on the host")
         vulns = self.trivy.image(digest, container.platform)
         newer, major = self._newer_tags(result, repo, tag)
         image = PublicImage(host=result.host, target=container.image, repo=repo, tag=tag, newer=newer, major=major, vulns=vulns)

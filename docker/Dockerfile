@@ -2,7 +2,7 @@ FROM aquasec/trivy:0.77.0 AS trivy
 
 FROM regclient/regctl:v0.12.0 AS regctl
 
-FROM python:3.13.18-slim-trixie
+FROM python:3.13.18-slim-trixie AS runtime
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends openssh-client ca-certificates \
@@ -12,7 +12,7 @@ RUN apt-get update \
     && useradd --uid 10001 --create-home --home-dir /home/scanner scanner
 COPY --from=trivy /usr/local/bin/trivy /usr/local/bin/trivy
 COPY --from=regctl /regctl /usr/local/bin/regctl
-COPY update_scanner /app/update_scanner
+COPY src/update_scanner /app/update_scanner
 WORKDIR /app
 USER scanner
 ENV PYTHONUNBUFFERED=1

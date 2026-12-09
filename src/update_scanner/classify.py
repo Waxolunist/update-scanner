@@ -152,10 +152,10 @@ def summarize_image(image, waited_days):
     components = {f.component for f in open_details}
     ids = tuple(sorted({i for f in open_details for i in f.vulnerabilities}))
     statuses = {f.status for f in open_details}
-    summary = dict(
-        host=image.host, layer="container", target=image.target, component=image.repo,
-        installed=image.tag, severity=top_severity(open_details), vulnerabilities=ids, packages=len(components),
-    )
+    summary = {
+        "host": image.host, "layer": "container", "target": image.target, "component": image.repo,
+        "installed": image.tag, "severity": top_severity(open_details), "vulnerabilities": ids, "packages": len(components),
+    }
     if image.newer:
         status = next((s for s in (ACT_NOW, SHOULD_UPDATE) if s in statuses), CAN_UPDATE)
         return Finding(**summary, status=status, latest=image.newer)

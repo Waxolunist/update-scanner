@@ -128,7 +128,7 @@ def test_full_host_scan(tmp_path):
     assert found[("library", "local_app:abc1234", "example-lib")].status == ACT_NOW
     assert ("image", "example/proxy@sha256:111", "linux/arm64") in trivy.calls
 
-    assert result.errors == {"container": ["local-tool:v1.0.0-local: built locally and no SBOM found (release it with ./pi release)"]}
+    assert result.errors == {"container": ["local-tool:v1.0.0-local: built locally and no SBOM found on the host"]}
     assert result.scanned == {"os", "release", "container", "library"}
     assert (tmp_path / "hosts/Pi/rootfs/var/lib/dpkg/status").read_bytes() == b"Package: bash\n"
 
