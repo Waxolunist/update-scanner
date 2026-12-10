@@ -43,8 +43,7 @@ Things to look for in it:
 - The Pi's Debian 12 is past regular support (`-151 days`) but has LTS security
   support for 569 more days: a `should_update` release finding.
 
-The screenshot above is the dashboard of the setup this was written for,
-showing these sample metrics.
+The screenshot above is an example of the dashboard.
 
 ## What it checks
 
