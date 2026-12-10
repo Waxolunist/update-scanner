@@ -3,24 +3,11 @@
 - **server**: debian 13 (regular support 609 days, security support 1299 days), reboot required
 - **pi**: debian 12 (regular support -151 days, security support 569 days)
 
-## Should update (15)
+## Should update (2)
 
 | Host | Layer | Target | Component | Installed | Fixed | Latest | Severity | CVEs | Note |
 |---|---|---|---|---|---|---|---|---|---|
-| pi | container | example/car-api:v3.7.10-local | bsdutils | 1:2.38.1-5+deb12u3 |  |  | HIGH | CVE-2026-13595, CVE-2026-27456, CVE-2026-3184, CVE-2026-53613 |  |
-| pi | container | example/car-api:v3.7.10-local | curl | 7.88.1-10+deb12u15 |  |  | HIGH | CVE-2026-10536, CVE-2026-11856, CVE-2026-12064, CVE-2026-1965, CVE-2026-19931 (+11) |  |
-| pi | container | example/car-api:v3.7.10-local | gzip | 1.12-1 |  |  | HIGH | CVE-2026-41991, CVE-2026-41992 |  |
-| pi | container | example/car-api:v3.7.10-local | libacl1 | 2.3.1-3 |  |  | HIGH | CVE-2026-54369, CVE-2026-54370 |  |
-| pi | container | example/collector:4f2c9e1 | bsdutils | 1:2.38.1-5+deb12u3 |  |  | HIGH | CVE-2026-13595, CVE-2026-27456, CVE-2026-3184, CVE-2026-53613 |  |
-| pi | container | example/collector:4f2c9e1 | gzip | 1.12-1 |  |  | HIGH | CVE-2026-41991, CVE-2026-41992 |  |
-| pi | container | example/collector:4f2c9e1 | krb5-locales | 1.20.1-2+deb12u5 |  |  | HIGH | CVE-2026-107364, CVE-2026-107708, CVE-2026-107778, CVE-2026-107884, CVE-2026-111423 (+14) |  |
-| pi | container | example/collector:4f2c9e1 | libacl1 | 2.3.1-3 |  |  | HIGH | CVE-2026-54369, CVE-2026-54370 |  |
-| pi | container | example/collector:4f2c9e1 | libblkid1 | 2.38.1-5+deb12u3 |  |  | HIGH | CVE-2026-13595, CVE-2026-27456, CVE-2026-3184, CVE-2026-53613 |  |
 | pi | release | host | debian | 12 |  |  |  |  | regular support ended 2026-07-11, LTS security updates until 2028-06-30 |
-| server | container | registry.example.com/update-scanner:1.0.0 | bsdutils | 1:2.41.5-0+deb13u1 |  |  | HIGH | CVE-2026-3184, CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 |  |
-| server | container | registry.example.com/update-scanner:1.0.0 | libacl1 | 2.3.2-2+b1 |  |  | HIGH | CVE-2026-54369, CVE-2026-54370 |  |
-| server | container | registry.example.com/update-scanner:1.0.0 | libblkid1 | 2.41.5-0+deb13u1 |  |  | HIGH | CVE-2026-3184, CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 |  |
-| server | container | registry.example.com/update-scanner:1.0.0 | liblastlog2-2 | 2.41.5-0+deb13u1 |  |  | HIGH | CVE-2026-3184, CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 |  |
 | server | release | host | kernel | 6.12.121+deb13-amd64 |  |  |  |  | reboot required to run the installed updates |
 
 ## Can update (6)
@@ -34,10 +21,19 @@
 | pi | os | host | chromium-l10n | 1:155.0.8059.79-1~deb12u1+rpt1 |  | 1:156.0.8078.129-1~deb12u1+rpt1 |  |  |  |
 | server | container | burningalchemist/sql_exporter:0.24.14 | burningalchemist/sql_exporter | 0.24.14 |  | 0.25.0 | UNKNOWN | 7 in 3 packages |  |
 
-## Waiting for upstream (9)
+## Waiting for upstream (22)
 
 | Host | Layer | Target | Component | Installed | Fixed | Latest | Severity | CVEs | Note |
 |---|---|---|---|---|---|---|---|---|---|
+| pi | container | example/car-api:v3.7.10-local | bsdutils | 1:2.38.1-5+deb12u3 |  |  | HIGH | CVE-2026-13595, CVE-2026-27456, CVE-2026-3184, CVE-2026-53613 |  |
+| pi | container | example/car-api:v3.7.10-local | curl | 7.88.1-10+deb12u15 |  |  | HIGH | CVE-2026-10536, CVE-2026-11856, CVE-2026-12064, CVE-2026-1965, CVE-2026-19931 (+11) |  |
+| pi | container | example/car-api:v3.7.10-local | gzip | 1.12-1 |  |  | HIGH | CVE-2026-41991, CVE-2026-41992 |  |
+| pi | container | example/car-api:v3.7.10-local | libacl1 | 2.3.1-3 |  |  | HIGH | CVE-2026-54369, CVE-2026-54370 |  |
+| pi | container | example/collector:4f2c9e1 | bsdutils | 1:2.38.1-5+deb12u3 |  |  | HIGH | CVE-2026-13595, CVE-2026-27456, CVE-2026-3184, CVE-2026-53613 |  |
+| pi | container | example/collector:4f2c9e1 | gzip | 1.12-1 |  |  | HIGH | CVE-2026-41991, CVE-2026-41992 |  |
+| pi | container | example/collector:4f2c9e1 | krb5-locales | 1.20.1-2+deb12u5 |  |  | HIGH | CVE-2026-107364, CVE-2026-107708, CVE-2026-107778, CVE-2026-107884, CVE-2026-111423 (+14) |  |
+| pi | container | example/collector:4f2c9e1 | libacl1 | 2.3.1-3 |  |  | HIGH | CVE-2026-54369, CVE-2026-54370 |  |
+| pi | container | example/collector:4f2c9e1 | libblkid1 | 2.38.1-5+deb12u3 |  |  | HIGH | CVE-2026-13595, CVE-2026-27456, CVE-2026-3184, CVE-2026-53613 |  |
 | pi | container | prom/node-exporter:v1.13.1 | prom/node-exporter | v1.13.1 |  |  | UNKNOWN | 7 in 3 packages | no newer tag; 7 unknown fixed upstream but not in a release; oldest fix waiting 3 days |
 | pi | container | traefik:v3.8.1 | traefik | v3.8.1 |  |  | HIGH | 20 in 8 packages | no newer tag; 3 high, 6 medium, 5 low, 6 unknown fixed upstream but not in a release; oldest fix waiting 1 days |
 | server | container | mariadb:10.11.20-noble | mariadb | 10.11.20-noble |  | 12.3.4-noble | MEDIUM | 20 in 13 packages | newest of its line, support unknown; new major version 12.3.4-noble; 18 medium fixed upstream but not in a release; oldest fix waiting 2 days |
@@ -45,6 +41,10 @@
 | server | container | node:22.23.5-alpine | node | 22.23.5-alpine |  | 26.14.0-alpine | CRITICAL | 64 in 17 packages | newest of its line, supported until 2027-04-30; new major version 26.14.0-alpine; 1 critical, 36 high, 21 medium, 6 low fixed upstream but not in a release; oldest fix waiting 2 days |
 | server | container | postgres:18.7-alpine | postgres | 18.7-alpine |  | 19.0-alpine | CRITICAL | 92 in 8 packages | newest of its line, supported until 2030-11-14; new major version 19.0-alpine; 1 critical, 35 high, 39 medium, 11 low, 6 unknown fixed upstream but not in a release; oldest fix waiting 2 days |
 | server | container | prom/prometheus:v3.16.0 | prom/prometheus | v3.16.0 |  |  | HIGH | 10 in 3 packages | no newer tag; 1 high, 2 medium, 7 unknown fixed upstream but not in a release; oldest fix waiting 3 days |
+| server | container | registry.example.com/update-scanner:1.0.0 | bsdutils | 1:2.41.5-0+deb13u1 |  |  | HIGH | CVE-2026-3184, CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 |  |
+| server | container | registry.example.com/update-scanner:1.0.0 | libacl1 | 2.3.2-2+b1 |  |  | HIGH | CVE-2026-54369, CVE-2026-54370 |  |
+| server | container | registry.example.com/update-scanner:1.0.0 | libblkid1 | 2.41.5-0+deb13u1 |  |  | HIGH | CVE-2026-3184, CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 |  |
+| server | container | registry.example.com/update-scanner:1.0.0 | liblastlog2-2 | 2.41.5-0+deb13u1 |  |  | HIGH | CVE-2026-3184, CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 |  |
 | server | container | timescale/timescaledb-ha:pg16.16-ts2.32.2 | timescale/timescaledb-ha | pg16.16-ts2.32.2 |  | pg18.7-ts2.32.2 | CRITICAL | 140 in 17 packages | newest of its line, supported until 2028-11-09; new major version pg18.7-ts2.32.2; 1 critical, 46 high, 76 medium, 5 low, 8 unknown fixed upstream but not in a release; oldest fix waiting 2 days |
 | server | container | traefik:v3.8.1 | traefik | v3.8.1 |  |  | HIGH | 20 in 8 packages | no newer tag; 3 high, 6 medium, 5 low, 6 unknown fixed upstream but not in a release; oldest fix waiting 1 days |
 

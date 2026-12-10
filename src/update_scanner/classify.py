@@ -88,13 +88,14 @@ def top_severity(vulns):
 
 def package_status(vulns, upgradable, actionable):
     fixed = [v for v in vulns if v.fixed]
-    unfixed = [v for v in vulns if not v.fixed]
     if any(v.severity in SERIOUS for v in fixed):
         return ACT_NOW if actionable else SHOULD_UPDATE
-    if any(v.severity == "MEDIUM" for v in fixed) or any(v.severity in SERIOUS for v in unfixed):
+    if any(v.severity == "MEDIUM" for v in fixed):
         return SHOULD_UPDATE
     if fixed or upgradable:
         return CAN_UPDATE
+    if any(v.severity in SERIOUS for v in vulns):
+        return WAITING_UPSTREAM
     return None
 
 

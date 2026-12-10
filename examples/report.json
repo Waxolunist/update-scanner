@@ -13,87 +13,6 @@
       "findings": [
         {
           "host": "server",
-          "layer": "container",
-          "target": "registry.example.com/update-scanner:1.0.0",
-          "component": "bsdutils",
-          "installed": "1:2.41.5-0+deb13u1",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-3184",
-            "CVE-2026-76642",
-            "CVE-2026-78408",
-            "CVE-2026-78409",
-            "CVE-2026-78410"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "container",
-          "target": "registry.example.com/update-scanner:1.0.0",
-          "component": "libacl1",
-          "installed": "2.3.2-2+b1",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-54369",
-            "CVE-2026-54370"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "container",
-          "target": "registry.example.com/update-scanner:1.0.0",
-          "component": "libblkid1",
-          "installed": "2.41.5-0+deb13u1",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-3184",
-            "CVE-2026-76642",
-            "CVE-2026-78408",
-            "CVE-2026-78409",
-            "CVE-2026-78410"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "container",
-          "target": "registry.example.com/update-scanner:1.0.0",
-          "component": "liblastlog2-2",
-          "installed": "2.41.5-0+deb13u1",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-3184",
-            "CVE-2026-76642",
-            "CVE-2026-78408",
-            "CVE-2026-78409",
-            "CVE-2026-78410"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
           "layer": "release",
           "target": "host",
           "component": "kernel",
@@ -464,6 +383,87 @@
         {
           "host": "server",
           "layer": "container",
+          "target": "registry.example.com/update-scanner:1.0.0",
+          "component": "bsdutils",
+          "installed": "1:2.41.5-0+deb13u1",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-3184",
+            "CVE-2026-76642",
+            "CVE-2026-78408",
+            "CVE-2026-78409",
+            "CVE-2026-78410"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
+          "target": "registry.example.com/update-scanner:1.0.0",
+          "component": "libacl1",
+          "installed": "2.3.2-2+b1",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-54369",
+            "CVE-2026-54370"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
+          "target": "registry.example.com/update-scanner:1.0.0",
+          "component": "libblkid1",
+          "installed": "2.41.5-0+deb13u1",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-3184",
+            "CVE-2026-76642",
+            "CVE-2026-78408",
+            "CVE-2026-78409",
+            "CVE-2026-78410"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
+          "target": "registry.example.com/update-scanner:1.0.0",
+          "component": "liblastlog2-2",
+          "installed": "2.41.5-0+deb13u1",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-3184",
+            "CVE-2026-76642",
+            "CVE-2026-78408",
+            "CVE-2026-78409",
+            "CVE-2026-78410"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
           "target": "timescale/timescaledb-ha:pg16.16-ts2.32.2",
           "component": "timescale/timescaledb-ha",
           "installed": "pg16.16-ts2.32.2",
@@ -798,6 +798,228 @@
         {
           "host": "server",
           "layer": "container",
+          "target": "grafana/grafana:13.3.3",
+          "component": "busybox",
+          "installed": "1.37.0-r31",
+          "status": "act_now",
+          "severity": "HIGH",
+          "fixed": "1.37.0-r32",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-140044"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
+          "target": "grafana/grafana:13.3.3",
+          "component": "busybox-binsh",
+          "installed": "1.37.0-r31",
+          "status": "act_now",
+          "severity": "HIGH",
+          "fixed": "1.37.0-r32",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-140044"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
+          "target": "grafana/grafana:13.3.3",
+          "component": "libcrypto3",
+          "installed": "3.5.9-r0",
+          "status": "act_now",
+          "severity": "HIGH",
+          "fixed": "3.5.10-r0",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-107493",
+            "CVE-2026-107494",
+            "CVE-2026-107496",
+            "CVE-2026-120666",
+            "CVE-2026-121482",
+            "CVE-2026-124709",
+            "CVE-2026-84785",
+            "CVE-2026-84786",
+            "CVE-2026-88822",
+            "CVE-2026-88823",
+            "CVE-2026-95691",
+            "CVE-2026-95692"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "library",
+          "target": "burningalchemist/sql_exporter:0.24.14",
+          "component": "golang.org/x/crypto",
+          "installed": "v0.58.0",
+          "status": "can_update",
+          "severity": "UNKNOWN",
+          "fixed": "0.58.1-0.20261009181718-2f1f834330b2",
+          "latest": "",
+          "vulnerabilities": [
+            "GO-2026-5932"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "library",
+          "target": "burningalchemist/sql_exporter:0.24.14",
+          "component": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "status": "can_update",
+          "severity": "UNKNOWN",
+          "fixed": "0.64.0",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-97044",
+            "CVE-2026-97047"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "library",
+          "target": "burningalchemist/sql_exporter:0.24.14",
+          "component": "stdlib",
+          "installed": "v1.26.11",
+          "status": "can_update",
+          "severity": "UNKNOWN",
+          "fixed": "1.26.12, 1.27.5",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-97044",
+            "CVE-2026-97047",
+            "CVE-2026-97048",
+            "CVE-2026-97049",
+            "CVE-2026-97050",
+            "CVE-2026-97053"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
+          "target": "mariadb:10.11.20-noble",
+          "component": "bsdutils",
+          "installed": "1:2.39.3-9ubuntu6.6",
+          "status": "waiting_upstream",
+          "severity": "MEDIUM",
+          "fixed": "2.39.3-9ubuntu6.7",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-76642"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
+          "target": "mariadb:10.11.20-noble",
+          "component": "libblkid1",
+          "installed": "2.39.3-9ubuntu6.6",
+          "status": "waiting_upstream",
+          "severity": "MEDIUM",
+          "fixed": "2.39.3-9ubuntu6.7",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-76642"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
+          "target": "mariadb:10.11.20-noble",
+          "component": "libdbi-perl",
+          "installed": "1.643-4ubuntu0.5",
+          "status": "waiting_upstream",
+          "severity": "MEDIUM",
+          "fixed": "1.643-4ubuntu0.6",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-108518",
+            "CVE-2026-111879"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
+          "target": "nginxinc/nginx-unprivileged:1.31.7-alpine",
+          "component": "brotli-libs",
+          "installed": "1.2.0-r1",
+          "status": "waiting_upstream",
+          "severity": "CRITICAL",
+          "fixed": "1.2.1-r0",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-111497"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
+          "target": "nginxinc/nginx-unprivileged:1.31.7-alpine",
+          "component": "busybox",
+          "installed": "1.37.0-r31",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "1.37.0-r32",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-140044"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
+          "target": "nginxinc/nginx-unprivileged:1.31.7-alpine",
+          "component": "busybox-binsh",
+          "installed": "1.37.0-r31",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "1.37.0-r32",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-140044"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "server",
+          "layer": "container",
           "target": "node:22.23.5-alpine",
           "component": "busybox",
           "installed": "1.37.0-r31",
@@ -1045,228 +1267,6 @@
         },
         {
           "host": "server",
-          "layer": "container",
-          "target": "nginxinc/nginx-unprivileged:1.31.7-alpine",
-          "component": "brotli-libs",
-          "installed": "1.2.0-r1",
-          "status": "waiting_upstream",
-          "severity": "CRITICAL",
-          "fixed": "1.2.1-r0",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-111497"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "container",
-          "target": "nginxinc/nginx-unprivileged:1.31.7-alpine",
-          "component": "busybox",
-          "installed": "1.37.0-r31",
-          "status": "waiting_upstream",
-          "severity": "HIGH",
-          "fixed": "1.37.0-r32",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-140044"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "container",
-          "target": "nginxinc/nginx-unprivileged:1.31.7-alpine",
-          "component": "busybox-binsh",
-          "installed": "1.37.0-r31",
-          "status": "waiting_upstream",
-          "severity": "HIGH",
-          "fixed": "1.37.0-r32",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-140044"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "container",
-          "target": "grafana/grafana:13.3.3",
-          "component": "busybox",
-          "installed": "1.37.0-r31",
-          "status": "act_now",
-          "severity": "HIGH",
-          "fixed": "1.37.0-r32",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-140044"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "container",
-          "target": "grafana/grafana:13.3.3",
-          "component": "busybox-binsh",
-          "installed": "1.37.0-r31",
-          "status": "act_now",
-          "severity": "HIGH",
-          "fixed": "1.37.0-r32",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-140044"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "container",
-          "target": "grafana/grafana:13.3.3",
-          "component": "libcrypto3",
-          "installed": "3.5.9-r0",
-          "status": "act_now",
-          "severity": "HIGH",
-          "fixed": "3.5.10-r0",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-107493",
-            "CVE-2026-107494",
-            "CVE-2026-107496",
-            "CVE-2026-120666",
-            "CVE-2026-121482",
-            "CVE-2026-124709",
-            "CVE-2026-84785",
-            "CVE-2026-84786",
-            "CVE-2026-88822",
-            "CVE-2026-88823",
-            "CVE-2026-95691",
-            "CVE-2026-95692"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "container",
-          "target": "mariadb:10.11.20-noble",
-          "component": "bsdutils",
-          "installed": "1:2.39.3-9ubuntu6.6",
-          "status": "waiting_upstream",
-          "severity": "MEDIUM",
-          "fixed": "2.39.3-9ubuntu6.7",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-76642"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "container",
-          "target": "mariadb:10.11.20-noble",
-          "component": "libblkid1",
-          "installed": "2.39.3-9ubuntu6.6",
-          "status": "waiting_upstream",
-          "severity": "MEDIUM",
-          "fixed": "2.39.3-9ubuntu6.7",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-76642"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "container",
-          "target": "mariadb:10.11.20-noble",
-          "component": "libdbi-perl",
-          "installed": "1.643-4ubuntu0.5",
-          "status": "waiting_upstream",
-          "severity": "MEDIUM",
-          "fixed": "1.643-4ubuntu0.6",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-108518",
-            "CVE-2026-111879"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "library",
-          "target": "burningalchemist/sql_exporter:0.24.14",
-          "component": "golang.org/x/crypto",
-          "installed": "v0.58.0",
-          "status": "can_update",
-          "severity": "UNKNOWN",
-          "fixed": "0.58.1-0.20261009181718-2f1f834330b2",
-          "latest": "",
-          "vulnerabilities": [
-            "GO-2026-5932"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "library",
-          "target": "burningalchemist/sql_exporter:0.24.14",
-          "component": "golang.org/x/net",
-          "installed": "v0.62.0",
-          "status": "can_update",
-          "severity": "UNKNOWN",
-          "fixed": "0.64.0",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-97044",
-            "CVE-2026-97047"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
-          "layer": "library",
-          "target": "burningalchemist/sql_exporter:0.24.14",
-          "component": "stdlib",
-          "installed": "v1.26.11",
-          "status": "can_update",
-          "severity": "UNKNOWN",
-          "fixed": "1.26.12, 1.27.5",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-97044",
-            "CVE-2026-97047",
-            "CVE-2026-97048",
-            "CVE-2026-97049",
-            "CVE-2026-97050",
-            "CVE-2026-97053"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "server",
           "layer": "library",
           "target": "prom/prometheus:v3.16.0",
           "component": "golang.org/x/crypto",
@@ -1381,205 +1381,6 @@
       "findings": [
         {
           "host": "pi",
-          "layer": "container",
-          "target": "example/car-api:v3.7.10-local",
-          "component": "bsdutils",
-          "installed": "1:2.38.1-5+deb12u3",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-13595",
-            "CVE-2026-27456",
-            "CVE-2026-3184",
-            "CVE-2026-53613"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "pi",
-          "layer": "container",
-          "target": "example/car-api:v3.7.10-local",
-          "component": "curl",
-          "installed": "7.88.1-10+deb12u15",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-10536",
-            "CVE-2026-11856",
-            "CVE-2026-12064",
-            "CVE-2026-1965",
-            "CVE-2026-19931",
-            "CVE-2026-4873",
-            "CVE-2026-5545",
-            "CVE-2026-6253",
-            "CVE-2026-6276",
-            "CVE-2026-6429",
-            "CVE-2026-8286",
-            "CVE-2026-8458",
-            "CVE-2026-8924",
-            "CVE-2026-8927",
-            "CVE-2026-8932",
-            "CVE-2026-92388"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "pi",
-          "layer": "container",
-          "target": "example/car-api:v3.7.10-local",
-          "component": "gzip",
-          "installed": "1.12-1",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-41991",
-            "CVE-2026-41992"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "pi",
-          "layer": "container",
-          "target": "example/car-api:v3.7.10-local",
-          "component": "libacl1",
-          "installed": "2.3.1-3",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-54369",
-            "CVE-2026-54370"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "pi",
-          "layer": "container",
-          "target": "example/collector:4f2c9e1",
-          "component": "bsdutils",
-          "installed": "1:2.38.1-5+deb12u3",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-13595",
-            "CVE-2026-27456",
-            "CVE-2026-3184",
-            "CVE-2026-53613"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "pi",
-          "layer": "container",
-          "target": "example/collector:4f2c9e1",
-          "component": "gzip",
-          "installed": "1.12-1",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-41991",
-            "CVE-2026-41992"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "pi",
-          "layer": "container",
-          "target": "example/collector:4f2c9e1",
-          "component": "krb5-locales",
-          "installed": "1.20.1-2+deb12u5",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-107364",
-            "CVE-2026-107708",
-            "CVE-2026-107778",
-            "CVE-2026-107884",
-            "CVE-2026-111423",
-            "CVE-2026-112314",
-            "CVE-2026-112315",
-            "CVE-2026-112316",
-            "CVE-2026-112317",
-            "CVE-2026-112318",
-            "CVE-2026-112319",
-            "CVE-2026-112320",
-            "CVE-2026-112321",
-            "CVE-2026-112322",
-            "CVE-2026-112323",
-            "CVE-2026-118380",
-            "CVE-2026-119079",
-            "CVE-2026-71199",
-            "CVE-2026-71200"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "pi",
-          "layer": "container",
-          "target": "example/collector:4f2c9e1",
-          "component": "libacl1",
-          "installed": "2.3.1-3",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-54369",
-            "CVE-2026-54370"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "pi",
-          "layer": "container",
-          "target": "example/collector:4f2c9e1",
-          "component": "libblkid1",
-          "installed": "2.38.1-5+deb12u3",
-          "status": "should_update",
-          "severity": "HIGH",
-          "fixed": "",
-          "latest": "",
-          "vulnerabilities": [
-            "CVE-2026-13595",
-            "CVE-2026-27456",
-            "CVE-2026-3184",
-            "CVE-2026-53613"
-          ],
-          "note": "",
-          "pin_reason": "",
-          "packages": 0
-        },
-        {
-          "host": "pi",
           "layer": "release",
           "target": "host",
           "component": "debian",
@@ -1664,6 +1465,205 @@
           "fixed": "",
           "latest": "1:156.0.8078.129-1~deb12u1+rpt1",
           "vulnerabilities": [],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "pi",
+          "layer": "container",
+          "target": "example/car-api:v3.7.10-local",
+          "component": "bsdutils",
+          "installed": "1:2.38.1-5+deb12u3",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-13595",
+            "CVE-2026-27456",
+            "CVE-2026-3184",
+            "CVE-2026-53613"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "pi",
+          "layer": "container",
+          "target": "example/car-api:v3.7.10-local",
+          "component": "curl",
+          "installed": "7.88.1-10+deb12u15",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-10536",
+            "CVE-2026-11856",
+            "CVE-2026-12064",
+            "CVE-2026-1965",
+            "CVE-2026-19931",
+            "CVE-2026-4873",
+            "CVE-2026-5545",
+            "CVE-2026-6253",
+            "CVE-2026-6276",
+            "CVE-2026-6429",
+            "CVE-2026-8286",
+            "CVE-2026-8458",
+            "CVE-2026-8924",
+            "CVE-2026-8927",
+            "CVE-2026-8932",
+            "CVE-2026-92388"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "pi",
+          "layer": "container",
+          "target": "example/car-api:v3.7.10-local",
+          "component": "gzip",
+          "installed": "1.12-1",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-41991",
+            "CVE-2026-41992"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "pi",
+          "layer": "container",
+          "target": "example/car-api:v3.7.10-local",
+          "component": "libacl1",
+          "installed": "2.3.1-3",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-54369",
+            "CVE-2026-54370"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "pi",
+          "layer": "container",
+          "target": "example/collector:4f2c9e1",
+          "component": "bsdutils",
+          "installed": "1:2.38.1-5+deb12u3",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-13595",
+            "CVE-2026-27456",
+            "CVE-2026-3184",
+            "CVE-2026-53613"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "pi",
+          "layer": "container",
+          "target": "example/collector:4f2c9e1",
+          "component": "gzip",
+          "installed": "1.12-1",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-41991",
+            "CVE-2026-41992"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "pi",
+          "layer": "container",
+          "target": "example/collector:4f2c9e1",
+          "component": "krb5-locales",
+          "installed": "1.20.1-2+deb12u5",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-107364",
+            "CVE-2026-107708",
+            "CVE-2026-107778",
+            "CVE-2026-107884",
+            "CVE-2026-111423",
+            "CVE-2026-112314",
+            "CVE-2026-112315",
+            "CVE-2026-112316",
+            "CVE-2026-112317",
+            "CVE-2026-112318",
+            "CVE-2026-112319",
+            "CVE-2026-112320",
+            "CVE-2026-112321",
+            "CVE-2026-112322",
+            "CVE-2026-112323",
+            "CVE-2026-118380",
+            "CVE-2026-119079",
+            "CVE-2026-71199",
+            "CVE-2026-71200"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "pi",
+          "layer": "container",
+          "target": "example/collector:4f2c9e1",
+          "component": "libacl1",
+          "installed": "2.3.1-3",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-54369",
+            "CVE-2026-54370"
+          ],
+          "note": "",
+          "pin_reason": "",
+          "packages": 0
+        },
+        {
+          "host": "pi",
+          "layer": "container",
+          "target": "example/collector:4f2c9e1",
+          "component": "libblkid1",
+          "installed": "2.38.1-5+deb12u3",
+          "status": "waiting_upstream",
+          "severity": "HIGH",
+          "fixed": "",
+          "latest": "",
+          "vulnerabilities": [
+            "CVE-2026-13595",
+            "CVE-2026-27456",
+            "CVE-2026-3184",
+            "CVE-2026-53613"
+          ],
           "note": "",
           "pin_reason": "",
           "packages": 0
