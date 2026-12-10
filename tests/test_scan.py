@@ -179,6 +179,25 @@ def test_pinned_package_of_a_public_image_stays_listed_and_leaves_the_summary(tm
     assert (proxy.status, proxy.severity, proxy.packages) == (SHOULD_UPDATE, "MEDIUM", 1)
 
 
+def test_serious_vulnerability_without_a_fix_in_a_local_image_waits(tmp_path):
+    trivy = FakeTrivy()
+    trivy.sbom = lambda path: [v("gzip", "HIGH")]
+    scanner = Scanner(trivy, FakeRegistry(), tmp_path, eol_fetch=eol_fetch, today=lambda: date(2026, 12, 5))
+    result = scanner.scan_host("Pi", FakeFeed(answers()))
+    settle(result, [], date(2026, 12, 5), {}, {}, NOW)
+    assert by_component(result)[("container", "local_app:abc1234", "gzip")].status == WAITING_UPSTREAM
+
+
+def test_newer_tag_without_any_known_fix_can_update(tmp_path):
+    trivy = FakeTrivy()
+    trivy.image = lambda ref, platform: [v("busybox", "CRITICAL")]
+    scanner = Scanner(trivy, FakeRegistry(), tmp_path, eol_fetch=eol_fetch, today=lambda: date(2026, 12, 5))
+    result = scanner.scan_host("Pi", FakeFeed(answers()))
+    settle(result, [], date(2026, 12, 5), {}, {}, NOW)
+    proxy = by_component(result)[("container", "example/proxy:v2.4.0", "example/proxy")]
+    assert (proxy.status, proxy.latest) == (CAN_UPDATE, "v2.4.1")
+
+
 def test_public_image_on_its_newest_tag_without_findings_is_not_listed(tmp_path):
     trivy_clean = FakeTrivy()
     trivy_clean.image = lambda ref, platform: []

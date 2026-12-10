@@ -29,12 +29,14 @@ registry are replaced.
 
 Things to look for in it:
 
-- **Should update** lists packages of the locally built images
+- **Should update** has only the two things to act on: the server's pending
+  reboot and the Pi's Debian release.
+- **Waiting for upstream** lists packages of the locally built images
   (`example/collector`, `example/car-api`, the scanner itself) with a high
-  vulnerability. A rebuild brings Debian's fixes as soon as there are any.
-- **Waiting for upstream** has `node:22.23.5-alpine`, the newest Node 22 image:
-  its fixes are in no release yet, and Node 26 is a new major. Node 22 is
-  supported until 2027-04-30, so it waits (see
+  vulnerability that Debian has not fixed yet. Once there is a fix they turn
+  `act_now`, and a rebuild brings it. It also has `node:22.23.5-alpine`, the
+  newest Node 22 image: its fixes are in no release yet, and Node 26 is a new
+  major. Node 22 is supported until 2027-04-30, so it waits (see
   [New major versions](#new-major-versions-and-support)).
 - **Pinned** has `grafana/grafana:13.3.3`, whose newer tag 13.4.0 brings
   nearly the same vulnerabilities, held back until a date.
@@ -63,8 +65,8 @@ that the host provides; a running local image without an SBOM is a scan error.
 |---|---|
 | `act_now` | A critical or high vulnerability with a fix you can get (`apt`, a rebuild, a newer tag in the image's major line) |
 | `should_update` | A medium vulnerability with a fix; a release or major line close to or past its support end; a pending reboot |
-| `can_update` | A newer version without security relevance |
-| `waiting_upstream` | A public image on the newest tag of its line whose fixes are in no release yet; nothing to do but wait |
+| `can_update` | A newer version that fixes nothing above low severity, as far as known |
+| `waiting_upstream` | A critical or high vulnerability without a fix, or a public image on the newest tag of its line whose fixes are in no release yet; nothing to do but wait |
 | `pinned` | Matches a pin whose `until` date has not passed |
 
 ## New major versions and `support`

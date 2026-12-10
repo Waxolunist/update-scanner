@@ -1,7 +1,7 @@
 from datetime import date
 
 from update_scanner import classify
-from update_scanner.classify import ACT_NOW, CAN_UPDATE, PINNED, SHOULD_UPDATE, Finding
+from update_scanner.classify import ACT_NOW, CAN_UPDATE, PINNED, SHOULD_UPDATE, WAITING_UPSTREAM, Finding
 from update_scanner.trivy import Vulnerability
 
 
@@ -14,9 +14,19 @@ def test_serious_with_fix_is_act_now_only_when_actionable():
     assert classify.package_status([vuln("CRITICAL")], False, actionable=False) == SHOULD_UPDATE
 
 
-def test_medium_with_fix_or_serious_without_fix_should_update():
+def test_medium_with_fix_should_update():
     assert classify.package_status([vuln("MEDIUM")], False, True) == SHOULD_UPDATE
-    assert classify.package_status([vuln("CRITICAL", fixed="")], False, True) == SHOULD_UPDATE
+    assert classify.package_status([vuln("CRITICAL", fixed=""), vuln("MEDIUM")], False, True) == SHOULD_UPDATE
+
+
+def test_serious_without_fix_waits_for_upstream():
+    assert classify.package_status([vuln("CRITICAL", fixed="")], False, actionable=True) == WAITING_UPSTREAM
+    assert classify.package_status([vuln("HIGH", fixed="")], False, actionable=False) == WAITING_UPSTREAM
+
+
+def test_serious_without_fix_can_update_when_something_newer_exists():
+    assert classify.package_status([vuln("CRITICAL", fixed="")], True, True) == CAN_UPDATE
+    assert classify.package_status([vuln("CRITICAL", fixed=""), vuln("LOW")], False, True) == CAN_UPDATE
 
 
 def test_low_with_fix_or_plain_upgrade_can_update():
