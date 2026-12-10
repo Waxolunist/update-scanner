@@ -276,6 +276,12 @@ commit, or a working tree with uncommitted changes, gets the commit hash
 (`update-scanner:1a2b3c4`, `1a2b3c4-dirty`), and `make push` refuses dirty
 builds.
 
+Trivy and regctl are built from source, from the released versions in
+`docker/Dockerfile`, with the newest Go and `golang.org/x/net`. Their official
+binaries only get Go security fixes with their own next release. To take new
+ones, raise the `golang` image, `GO_NET_VERSION`, `TRIVY_VERSION` or
+`REGCTL_VERSION` there; the first build takes about three minutes.
+
 `make image` rebuilds the final stage without the layer cache, so every
 image has the current Debian fixes even on an unchanged base tag. A rebuild
 only for those fixes is a new patch release, so a version tag always names
