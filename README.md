@@ -272,6 +272,9 @@ make image           # update-scanner:<version>, PLATFORM=linux/amd64 by default
 make push REGISTRY=registry.example.com
 ```
 
+GitHub Actions runs the same checks and the image build on every pull request,
+push to `main` and `v*` tag.
+
 On a commit tagged `v1.2.3` the image is `update-scanner:1.2.3`. Any other
 commit, or a working tree with uncommitted changes, gets the commit hash
 (`update-scanner:1a2b3c4`, `1a2b3c4-dirty`), and `make push` refuses dirty

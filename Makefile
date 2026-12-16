@@ -10,7 +10,7 @@ IMAGE := $(if $(REGISTRY),$(REGISTRY)/)$(NAME):$(TAG)
 
 venv:
 	python3 -m venv .venv
-	.venv/bin/pip install -q pytest ruff
+	.venv/bin/pip install -q pytest==9.2.0 ruff==0.17.6
 
 lint:
 	.venv/bin/ruff check .
